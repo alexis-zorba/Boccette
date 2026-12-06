@@ -19,13 +19,16 @@
     <nav class="mode-switch" aria-label="Modalità">
         <button type="button" id="open-exercise" aria-pressed="true">Scuola di tiro</button>
         <button type="button" id="close-exercise" aria-pressed="false">Gioco libero</button>
+        <button type="button" id="open-local" aria-pressed="false">Sfida locale</button>
+        <button type="button" id="open-ai" aria-pressed="false">Sfida AI</button>
     </nav>
 </header>
 <main id="training">
     <aside id="lesson-guide" aria-label="Tecniche">
-        <h1>Scuola del<br> Punto Zero</h1>
-        <p class="course-note">Dalle lezioni di Nino Agliolo</p>
+        <h1>Scuola di tiro</h1>
+        <p class="course-note">Punto Zero di Nino Agliolo ed esercizi di sponda</p>
         <div id="techniques" class="techniques" role="group" aria-label="Scegli una tecnica"></div>
+        <button type="button" id="open-practice" aria-pressed="false">Sponde e accosto</button>
         <a class="lesson-link" href="https://www.youtube.com/watch?v=gsiiPOZJDXQ" target="_blank" rel="noopener">Guarda la lezione di Agliolo ↗</a>
     </aside>
     <section class="workspace" aria-label="Tavolo di allenamento">
@@ -92,11 +95,78 @@
                 <button type="submit">Aggiorna tavolo</button>
             </form>
         </section>
+        <section id="challenge" class="board-content" aria-labelledby="challenge-title" hidden>
+            <div class="lesson-intro">
+                <h2 id="challenge-title"></h2>
+                <p id="challenge-description"></p>
+            </div>
+            <div id="route-choices" class="exercise-choices" role="group" aria-label="Scegli una tecnica di sponda"></div>
+            <div id="board-editor" class="exercise-choices" role="group" aria-label="Disponi il tavolo" hidden>
+                <button type="button" data-place="jack" aria-pressed="false">Sposta boccino</button>
+                <button type="button" data-place="red" aria-pressed="false">Boccetta rossa</button>
+                <button type="button" data-place="white" aria-pressed="false">Boccetta bianca</button>
+                <button type="button" id="clear-obstacles">Togli le boccette</button>
+                <label class="practice-objective">Obiettivo <select id="practice-goal">
+                    <option value="approach">Accostare</option><option value="contact">Colpire il boccino</option>
+                    <option value="bank">Colpirlo di lunga</option><option value="short">Colpirlo di corta da dietro</option>
+                    <option value="double">Colpirlo a due sponde</option>
+                    <option value="pins">Fare punti al castello</option>
+                </select></label>
+            </div>
+            <div class="match-bar" id="match-bar" hidden>
+                <div class="match-scores">
+                    <div class="match-score"><span>Bianco</span><strong id="score-white">0</strong><small id="stock-white"></small></div>
+                    <div class="match-score"><span id="opponent-label">Rosso</span><strong id="score-red">0</strong><small id="stock-red"></small></div>
+                </div>
+                <div class="match-options">
+                    <label>Mani per sfida <select id="match-rounds"><option>1</option><option selected>3</option><option>5</option></select></label>
+                    <label id="level-control">Livello <select id="ai-level">
+                        <option value="principiante">Principiante</option>
+                        <option value="amatore" selected>Amatore</option>
+                        <option value="professionista">Professionista</option>
+                    </select></label>
+                    <button type="button" id="new-match">Nuova sfida</button>
+                </div>
+            </div>
+            <details id="ai-settings" class="game-settings" hidden>
+                <summary>Configurazione AI</summary>
+                <p>Ad ogni tiro l’AI estrae uno scarto angolare uniforme tra − e + il valore del livello.</p>
+                <div class="ai-ranges">
+                    <label>Principiante ±° <input type="number" min="0" max="180" step="0.1" data-level="principiante"></label>
+                    <label>Amatore ±° <input type="number" min="0" max="180" step="0.1" data-level="amatore"></label>
+                    <label>Professionista ±° <input type="number" min="0" max="180" step="0.1" data-level="professionista"></label>
+                </div>
+            </details>
+            <div class="table-panel challenge-panel">
+                <p id="challenge-status" class="table-instructions" role="status"></p>
+                <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
+                <div class="challenge-controls">
+                    <label>Partenza <output id="match-position-value"></output>
+                        <input type="range" id="match-position" min="0" max="40" step="0.5" value="20"></label>
+                    <label>Direzione <output id="match-angle-value"></output>
+                        <input type="range" id="match-angle" min="-88" max="88" step="0.1" value="0"></label>
+                    <label>Forza <output id="match-power-value"></output>
+                        <input type="range" id="match-power" min="0" max="100" step="0.5" value="30"></label>
+                    <div class="challenge-actions">
+                        <button type="button" id="route-help">Suggerisci tiro</button>
+                        <button type="button" id="repeat-route" hidden>Riprova</button>
+                        <button type="button" id="next-hand" hidden>Prossima mano</button>
+                        <button type="button" class="primary-button" id="match-shoot">Tira</button>
+                    </div>
+                </div>
+            </div>
+            <details id="match-rules" class="game-settings" hidden>
+                <summary>Regole della sfida digitale</summary>
+                <p>Quattro boccette a testa. Gioca chi è più lontano dal boccino, finché ha boccette. A fine mano il miglior accosto vale 2, 4, 6 o 10 punti. I birilli valgono subito: bianchi 2, rosso 4, rosso da solo 5. Con una boccetta del tuo colore i punti dei birilli vanno all’avversario. Il boccino viene piazzato dal gioco a inizio mano. Il tavolo è senza buche e la sfida adotta regole semplificate.</p>
+            </details>
+        </section>
     </section>
 </main>
 <footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
+<script src="challenge-engine.js"></script>
+<script src="challenge-ui.js"></script>
 <script>
 
 let TABLE_WIDTH = 1108; // 277cm * 4px/cm
@@ -432,12 +502,13 @@ function checkCollision(ball1, ball2) {
 
     if (distanceSquared < minDistance * minDistance) {
         let distance = Math.sqrt(distanceSquared);
-        let nx = dx / distance;
-        let ny = dy / distance;
 
         // Calcolare la velocità relativa
         let dvx = ball2.vx - ball1.vx;
         let dvy = ball2.vy - ball1.vy;
+        const relativeSpeed = Math.hypot(dvx, dvy);
+        const nx = distance > 0 ? dx / distance : relativeSpeed > 0 ? -dvx / relativeSpeed : 1;
+        const ny = distance > 0 ? dy / distance : relativeSpeed > 0 ? -dvy / relativeSpeed : 0;
         let dotProduct = dvx * nx + dvy * ny;
 
         // Se le palline si stanno allontanando, non facciamo nulla
@@ -476,6 +547,10 @@ function checkCollision(ball1, ball2) {
     const choices = byId('exercise-choices');
     const schoolMode = byId('open-exercise');
     const freeMode = byId('close-exercise');
+    const localMode = byId('open-local');
+    const aiMode = byId('open-ai');
+    const practiceMode = byId('open-practice');
+    const challenge = createBoccetteChallenge(createBoccetteEngine(Ball, checkCollision, BALL_DIAMETER, RESTITUTION), () => boardPortrait);
     const rotate = byId('rotate-table');
     const fullscreen = byId('fullscreen');
     const tableStyle = getComputedStyle(table);
@@ -746,7 +821,10 @@ function checkCollision(ball1, ball2) {
         const button = document.createElement('button');
         button.type = 'button';
         button.textContent = item.name;
-        button.addEventListener('click', () => setTechnique(item));
+        button.addEventListener('click', () => {
+            switchMode('school');
+            setTechnique(item);
+        });
         byId('techniques').append(button);
         return button;
     });
@@ -845,24 +923,38 @@ function checkCollision(ball1, ball2) {
         start.focus({ preventScroll: true });
     });
 
-    function switchMode(school) {
+    function switchMode(mode) {
+        const school = mode === 'school' || mode === 'practice';
+        const free = mode === 'free';
+        const challengeMode = ['practice', 'local', 'ai'].includes(mode);
+        challenge.close();
         schoolMode.setAttribute('aria-pressed', school);
-        freeMode.setAttribute('aria-pressed', !school);
+        freeMode.setAttribute('aria-pressed', free);
+        localMode.setAttribute('aria-pressed', mode === 'local');
+        aiMode.setAttribute('aria-pressed', mode === 'ai');
+        practiceMode.setAttribute('aria-pressed', mode === 'practice');
+        techniqueButtons.forEach((button, i) => button.setAttribute('aria-pressed', mode === 'school' && techniques[i] === technique));
         guide.hidden = !school;
-        exercise.hidden = !school;
-        freePlay.hidden = school;
+        exercise.hidden = mode !== 'school';
+        freePlay.hidden = !free;
+        byId('challenge').hidden = !challengeMode;
         training.classList.toggle('free-mode', !school);
-        byId('workspace-name').textContent = school ? 'Tavolo di esercizio' : 'Tavolo libero';
+        byId('workspace-name').textContent = { school: 'Tavolo di esercizio', practice: 'Sponde e accosto',
+            free: 'Tavolo libero', local: 'Due giocatori', ai: 'Giocatore contro AI' }[mode];
+        if (challengeMode) challenge.open(mode);
         if (!canvas) return;
-        if (school) noLoop();
+        if (!free) noLoop();
         else {
             resizeFreeTable();
             loop();
         }
     }
 
-    schoolMode.addEventListener('click', () => switchMode(true));
-    freeMode.addEventListener('click', () => switchMode(false));
+    schoolMode.addEventListener('click', () => switchMode('school'));
+    freeMode.addEventListener('click', () => switchMode('free'));
+    localMode.addEventListener('click', () => switchMode('local'));
+    aiMode.addEventListener('click', () => switchMode('ai'));
+    practiceMode.addEventListener('click', () => switchMode('practice'));
     byId('controls').addEventListener('submit', event => {
         event.preventDefault();
         updateTable();
@@ -876,6 +968,7 @@ function checkCollision(ball1, ball2) {
         if (shot) scoreShot(departure);
         drawTable();
         resizeFreeTable();
+        challenge.refresh();
     }
 
     rotate.addEventListener('click', () => {

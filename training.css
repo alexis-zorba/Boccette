@@ -56,6 +56,8 @@ button:focus-visible, a:focus-visible, input:focus-visible {
 .mode-switch { display: flex; padding: 4px; background: #0c140f; border: 1px solid var(--line); border-radius: 10px; }
 .mode-switch button { background: transparent; border-color: transparent; color: var(--muted); }
 .mode-switch button[aria-pressed="true"] { background: var(--raised); color: var(--text); border-color: var(--line); }
+#open-practice { width: 100%; margin-top: .65rem; text-align: left; }
+#open-practice[aria-pressed="true"] { border-color: var(--diamond-full); color: var(--diamond-full); }
 
 #training {
     max-width: 1540px;
@@ -223,6 +225,40 @@ body.stage-focus .lesson-intro p { display: none; }
 body.stage-focus #zero-table:not(.vertical) { max-width: min(100%, max(580px, calc((100dvh - 230px) * 1.85))); }
 body.stage-focus #zero-table.vertical { max-width: min(100%, max(240px, calc((100dvh - 230px) * .54))); }
 
+#challenge-table { display: block; width: 100%; height: auto; max-width: 1030px; margin: auto; }
+#challenge-table.vertical { max-width: min(100%, 430px); }
+body.stage-focus #challenge-table.vertical { max-width: min(100%, max(240px, calc((100dvh - 228px) * .54))); }
+.match-bar { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; justify-content: space-between; margin-bottom: .85rem; }
+.match-scores { display: flex; gap: .55rem; }
+.match-score { display: grid; grid-template-columns: auto auto; align-items: center; gap: .1rem .7rem; background: var(--raised); border: 1px solid var(--line); border-radius: 9px; padding: .5rem .75rem; }
+.match-score strong { font: 700 1.65rem/.9 'Barlow Condensed', sans-serif; color: #ffecd2; }
+.match-score + .match-score strong { color: #ef9685; }
+.match-score span { font-size: .83rem; }
+.match-score small { grid-column: span 2; color: var(--muted); font-size: .72rem; }
+.match-options, .ai-ranges { display: flex; flex-wrap: wrap; align-items: end; gap: .5rem; }
+.match-options label, .ai-ranges label { font-size: .8rem; color: var(--muted); }
+.match-options select, .practice-objective select {
+    display: block;
+    margin-top: .2rem;
+    border: 1px solid var(--line);
+    border-radius: 7px;
+    background: var(--raised);
+    color: var(--text);
+    padding: .48rem .6rem;
+    font: inherit;
+}
+.practice-objective { display: flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .82rem; }
+.practice-objective select { margin-top: 0; }
+.game-settings { margin: .55rem 0 .75rem; padding: .65rem .75rem; background: var(--raised); border: 1px solid var(--line); border-radius: 8px; }
+.game-settings summary { cursor: pointer; font-size: .86rem; font-weight: 700; }
+.game-settings p { margin: .5rem 0; color: var(--muted); line-height: 1.45; font-size: .83rem; }
+.ai-ranges label { display: grid; gap: .3rem; }
+.challenge-controls { display: flex; flex-wrap: wrap; gap: .65rem; align-items: end; border-top: 1px solid var(--line); padding: .65rem .85rem .8rem; }
+.challenge-controls label { display: grid; grid-template-columns: 1fr auto; flex: 1 1 105px; font-size: .84rem; font-weight: 700; }
+.challenge-controls input { grid-column: span 2; width: 100%; height: 1.6rem; margin: 0; cursor: ew-resize; accent-color: var(--diamond-full); }
+.challenge-controls output { color: var(--diamond-full); min-width: 2rem; text-align: right; }
+.challenge-actions { display: flex; flex-wrap: wrap; gap: .4rem; }
+
 @media (max-width: 760px) {
     #training { grid-template-columns: minmax(0, 1fr); }
     #lesson-guide h1 { font-size: 2.45rem; }
@@ -239,7 +275,7 @@ body.stage-focus #zero-table.vertical { max-width: min(100%, max(240px, calc((10
 
 @media (max-width: 480px) {
     .site-header { flex-wrap: wrap; padding: .8rem 1rem; gap: .75rem; }
-    .mode-switch { width: 100%; }
+    .mode-switch { width: 100%; display: grid; grid-template-columns: repeat(2, 1fr); }
     .mode-switch button { flex: 1; font-size: .85rem; }
     #training { padding: .75rem; }
     .workspace-name { display: none; }
