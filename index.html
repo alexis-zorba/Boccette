@@ -112,7 +112,14 @@
                     <option value="double">Colpirlo a due sponde</option>
                     <option value="pins">Fare punti al castello</option>
                 </select></label>
+                <label class="practice-objective" id="target-control" hidden>Bersaglio per il castello
+                    <select id="pin-target"></select></label>
+                <button type="button" id="move-target" hidden>Sposta bersaglio</button>
             </div>
+            <details id="practice-tutorial" class="game-settings tutorial" open>
+                <summary>Tutorial sul tavolo</summary>
+                <ol id="tutorial-steps"></ol>
+            </details>
             <div class="match-bar" id="match-bar" hidden>
                 <div class="match-scores">
                     <div class="match-score"><span>Bianco</span><strong id="score-white">0</strong><small id="stock-white"></small></div>
@@ -140,6 +147,14 @@
             <div class="table-panel challenge-panel">
                 <p id="challenge-status" class="table-instructions" role="status"></p>
                 <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
+                <div id="replay-control" class="replay-control" hidden>
+                    <label for="shot-replay">Rivedi il tiro</label>
+                    <input type="range" id="shot-replay" min="0" max="100" step="1" value="100" aria-label="Avanzamento del tiro">
+                    <output id="replay-value" for="shot-replay"></output>
+                    <button type="button" id="replay-rail">Prima sponda</button>
+                    <button type="button" id="replay-contact">Primo contatto</button>
+                </div>
+                <p id="shot-reading" class="shot-reading" hidden></p>
                 <div class="challenge-controls">
                     <label>Partenza <output id="match-position-value"></output>
                         <input type="range" id="match-position" min="0" max="40" step="0.5" value="20"></label>
@@ -1011,6 +1026,7 @@ function checkCollision(ball1, ball2) {
     });
 
     setTechnique(technique, caseIndex);
+    if (location.hash === '#sponde-e-accosto') switchMode('practice');
     updateOrientation();
 })();
 

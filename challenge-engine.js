@@ -55,14 +55,16 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
         const bounces = [];
         const frames = [];
         const snapshot = () => state.map(({ x, y, team }) => ({ x, y, team }));
+        if (capture) frames.push({ objects: snapshot(), fallen: [] });
         const track = capture ? [{ x: cue.x, y: cue.y }] : [];
         const push = speed(action.power);
         cue.applyForce(Math.cos(action.angle) * push, Math.sin(action.angle) * push);
         let missedJack = distance(cue, jack);
+        const moments = {};
 
         for (let step = 0; step < 4000; step++) {
             const { vx, vy } = cue;
-            for (const ball of state) ball.update(width, height, friction);
+            for (const ball of state) if (ball.vx || ball.vy) ball.update(width, height, friction);
             if (vx * cue.vx < 0 || vy * cue.vy < 0) {
                 bounces.push({ x: cue.x, y: cue.y, rail: vy * cue.vy < 0 ? (vy > 0 ? 'bottom' : 'top') : (vx < 0 ? 'far' : 'start') });
             }
@@ -72,20 +74,24 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
                     const second = state[j];
                     const gap = first.radius + second.radius;
                     if ((second.x - first.x) ** 2 + (second.y - first.y) ** 2 >= gap ** 2) continue;
-                    if (second === cue && !contacts.has(i)) contacts.set(i, { team: first.team, rails: bounces.length });
+                    if (second === cue && !contacts.has(i)) contacts.set(i, { index: i, team: first.team, rails: bounces.length });
                     collide(first, second);
                 }
             }
-            for (const ball of state) {
+            for (const [index, ball] of state.entries()) {
                 if (Math.abs(ball.vx) + Math.abs(ball.vy) <= precision) continue;
                 pins.forEach((pin, i) => {
                     if (!fallen.has(i) && (pin.x - ball.x) ** 2 + (pin.y - ball.y) ** 2 < (ball.radius + 3) ** 2) {
-                        fallen.set(i, ball.team === team ? other(team) : team);
+                        fallen.set(i, { owner: ball.team === team ? other(team) : team, index });
                     }
                 });
             }
             missedJack = Math.min(missedJack, distance(cue, jack));
-            if (capture && step % 20 === 0) {
+            const firstRail = capture && bounces.length && moments.rail === undefined;
+            const firstContact = capture && contacts.size && moments.contact === undefined;
+            if (capture && (step % 20 === 0 || firstRail || firstContact)) {
+                if (firstRail) moments.rail = frames.length;
+                if (firstContact) moments.contact = frames.length;
                 frames.push({ objects: snapshot(), fallen: [...fallen.keys()] });
                 track.push({ x: cue.x, y: cue.y });
             }
@@ -93,11 +99,12 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
         }
 
         const points = { white: 0, red: 0 };
-        for (const [index, owner] of fallen) points[owner] += fallen.size === 1 && index === 0 ? 5 : pins[index].points;
+        for (const [index, { owner }] of fallen) points[owner] += fallen.size === 1 && index === 0 ? 5 : pins[index].points;
         const final = snapshot();
         if (capture) frames.push({ objects: final, fallen: [...fallen.keys()] });
         track.push({ x: cue.x, y: cue.y });
-        return { objects: final, points, frames, track, bounces, contacts: [...contacts.values()], missedJack };
+        return { objects: final, points, frames, track, bounces, contacts: [...contacts.values()], missedJack, moments,
+            pinHits: [...fallen].map(([pin, hit]) => ({ pin, ...hit })) };
     }
 
     function nearJack(objects, team) {
@@ -136,6 +143,13 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
     function plan(objects, team, goal = 'match') {
         const jack = objects.find(item => item.team === 'jack');
         const enemies = objects.filter(item => item.team === other(team));
+        if (goal !== 'match' && team === 'white') {
+            const target = goal === 'pins' ? enemies[0] ?? jack : jack;
+            const search = practiceShots(objects, goal, objects.indexOf(target));
+            let step;
+            do { step = search.next(); } while (!step.done);
+            return step.value?.action;
+        }
         const scoringTargets = [jack, ...enemies].map(item => {
             const dx = item.x - pins[0].x;
             const dy = item.y - pins[0].y;
@@ -143,44 +157,27 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
             const clearance = radius + diameterFor(item) / 2;
             return { x: item.x + dx / gap * clearance, y: item.y + dy / gap * clearance };
         });
-        const targets = goal === 'pins' ? scoringTargets : goal === 'match' ?
-            [jack, ...scoringTargets.slice(0, 2)] : [jack];
+        const targets = [jack, ...scoringTargets.slice(0, 2)];
         const starts = [5, 12.5, 20, 27.5, 35, Math.round(departureValue(jack.y) * 2) / 2];
         const ys = [...new Set(starts)].map(departureY);
         let best = null;
-        const paths = goal === 'straight' ? [routes[0]] : goal === 'bank' ? routes.slice(1, 3) :
-            goal === 'short' ? [routes[3]] : goal === 'double' ? routes.slice(4) : routes;
         for (const y of ys) {
             if (!canLaunch(objects, y)) continue;
             const start = departure(y);
             for (const target of targets) {
-                for (const route of paths) {
+                for (const route of routes) {
                     const angle = aimThrough(start, target, route);
                     if (Math.cos(angle) >= -0.035) continue;
                     const flight = distance(start, target) + (route.length ? 300 + 420 * (route.length - 1) : 0);
                     const base = Math.sqrt(2 * drag * flight) * (1 + 0.20 * route.length);
-                    const speeds = goal === 'pins' ? [base + 0.7, base + 1.5, base + 2.4] :
-                        [base - 0.22, base, base + 0.4, base + 1.1];
+                    const speeds = [base - 0.22, base, base + 0.4, base + 1.1];
                     for (const velocity of speeds) {
                         const action = { y, angle, power: powerFor(velocity), rails: route.length };
                         const trial = run(objects, action, team);
-                        const jackHit = trial.contacts[0]?.team === 'jack' ? trial.contacts[0] : null;
                         const difference = trial.points[team] - trial.points[other(team)];
                         const cueGap = distance(trial.objects.at(-1), trial.objects.find(item => item.team === 'jack'));
-                        let score = difference * 65 - cueGap * 0.135;
-                        if (goal === 'match') {
-                            const ranks = measure(trial.objects);
-                            score += (ranks[team] - ranks[other(team)]) * 20;
-                        }
-                        if (goal === 'straight') score = -cueGap - trial.points[other(team)] * 90 - trial.bounces.length * 140;
-                        if (goal === 'approach') score = -cueGap - trial.points[other(team)] * 90;
-                        if (goal === 'contact') score = (jackHit ? 600 : 0) - trial.missedJack - trial.points[other(team)] * 65;
-                        if (goal === 'pins') score = difference * 100 - trial.missedJack * 0.04;
-                        if (goal === 'bank' || goal === 'short' || goal === 'double') {
-                            const followsRoute = route.every((rail, index) => trial.bounces[index]?.rail === rail);
-                            score = (jackHit?.rails === route.length && followsRoute ? 600 : 0) -
-                                trial.missedJack - trial.points[other(team)] * 65;
-                        }
+                        const ranks = measure(trial.objects);
+                        const score = difference * 65 - cueGap * 0.135 + (ranks[team] - ranks[other(team)]) * 20;
                         if (!best || score > best.score) best = { action, score };
                     }
                 }
@@ -189,8 +186,164 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
         return best?.action;
     }
 
+    function practiceResult(trial, goal, targetIndex) {
+        const jack = trial.objects.find(ball => ball.team === 'jack');
+        const gap = distance(trial.objects.at(-1), jack);
+        const rival = nearJack(trial.objects, 'red')[0] ?? Infinity;
+        const accosto = measure(trial.objects);
+        const point = gap + 0.01 < rival && (Number.isFinite(rival) || gap <= 40);
+        const first = trial.contacts[0];
+        const firstRail = trial.bounces[0]?.rail;
+        let achieved = point;
+        if (goal === 'straight') achieved &&= gap <= 40 && !trial.bounces.length;
+        if (goal === 'contact') achieved &&= first?.team === 'jack';
+        if (goal === 'bank') achieved &&= first?.team === 'jack' && first.rails === 1 && ['top', 'bottom'].includes(firstRail);
+        if (goal === 'short') achieved &&= first?.team === 'jack' && first.rails === 1 && firstRail === 'far';
+        if (goal === 'double') achieved &&= first?.team === 'jack' && first.rails === 2;
+        if (goal === 'pins') achieved = first?.index === targetIndex &&
+            trial.pinHits.some(hit => hit.index === targetIndex) && trial.points.white > 0;
+        return { achieved: achieved && trial.points.red === 0, accosto, gap, rival };
+    }
+
+    // Trace backwards through the cushions. The impact splits the normal distances
+    // in the ratio d_in : d_out / restitution. Work is expressed as stopping distance.
+    function flight(start, target, route, r = radius) {
+        const images = [{ ...target }];
+        const edges = { top: ['y', r], bottom: ['y', height - r], far: ['x', r], start: ['x', width - r] };
+        for (const rail of [...route].reverse()) {
+            const [axis, edge] = edges[rail];
+            const image = { ...images[0] };
+            image[axis] = edge + (edge - image[axis]) / restitution;
+            images.unshift(image);
+        }
+        let position = start, loss = 1, work = 0;
+        const points = [start];
+        for (const [i, rail] of route.entries()) {
+            const image = images[i];
+            const [axis, edge] = edges[rail];
+            const fraction = (edge - position[axis]) / (image[axis] - position[axis]);
+            if (!(fraction > 0 && fraction < 1)) return null;
+            const hit = { x: position.x + fraction * (image.x - position.x), y: position.y + fraction * (image.y - position.y) };
+            if (hit.x < r - 0.001 || hit.x > width - r + 0.001 || hit.y < r - 0.001 || hit.y > height - r + 0.001) return null;
+            const length = distance(position, hit);
+            work += length / loss;
+            loss *= 1 - (1 - restitution ** 2) * ((hit[axis] - position[axis]) / length) ** 2;
+            points.push(hit);
+            position = hit;
+        }
+        work += distance(position, target) / loss;
+        points.push(target);
+        return { points, work, loss };
+    }
+
+    function blocked(points, obstacles) {
+        return points.slice(1).some((end, i) => {
+            const start = points[i];
+            const dx = end.x - start.x, dy = end.y - start.y;
+            const length2 = dx * dx + dy * dy || 1;
+            return obstacles.some(item => {
+                const t = Math.max(0, Math.min(1, ((item.x - start.x) * dx + (item.y - start.y) * dy) / length2));
+                return Math.hypot(start.x + dx * t - item.x, start.y + dy * t - item.y) < radius + item.r;
+            });
+        });
+    }
+
+    // Yield between batches so editing, changing exercises and cancelling stay responsive.
+    function* practiceShots(objects, goal, targetIndex) {
+        const jack = objects.find(ball => ball.team === 'jack');
+        const scoring = goal === 'pins';
+        const target = scoring ? objects[targetIndex] : jack;
+        if (!target || (target.team !== 'red' && target.team !== 'jack')) return;
+        const options = [];
+        if (scoring) {
+            const corners = [['top', 'far'], ['far', 'top'], ['bottom', 'far'], ['far', 'bottom'],
+                ['top', 'start'], ['start', 'top'], ['bottom', 'start'], ['start', 'bottom']];
+            for (const route of [[], ['far'], ['top'], ['bottom'], ['start'], ...corners]) {
+                for (const pin of pins) {
+                    const path = flight(target, pin, route, diameterFor(target) / 2);
+                    if (!path) continue;
+                    const next = path.points[1], length = distance(target, next);
+                    if (length < 0.01) continue;
+                    const nx = (next.x - target.x) / length, ny = (next.y - target.y) / length;
+                    const gap = radius + diameterFor(target) / 2;
+                    options.push({ aim: { x: target.x - nx * gap, y: target.y - ny * gap }, nx, ny,
+                        work: path.work, banks: route.length });
+                }
+            }
+        } else {
+            options.push({ aim: jack });
+            if (goal === 'approach' || goal === 'straight') {
+                for (let i = 0; i < 12; i++) {
+                    const a = i * Math.PI / 6;
+                    options.push({ aim: { x: jack.x + 21 * Math.cos(a), y: jack.y + 21 * Math.sin(a) } });
+                }
+            }
+        }
+        const paths = { straight: [[]], bank: routes.slice(1, 3), short: [routes[3]], double: routes.slice(4) }[goal] ?? routes;
+        const obstacles = objects.filter(item => item !== target).map(item => ({ ...item, r: diameterFor(item) / 2 }));
+        obstacles.push(...pins.map(pin => ({ ...pin, r: 3 })));
+        const candidates = [];
+        for (const opt of options) {
+            const aim = opt.aim;
+            // The cue centre can touch a ball against the cushion even when its centre is out of reach.
+            if (scoring && (aim.x < radius || aim.y < radius || aim.x > width - radius || aim.y > height - radius)) continue;
+            const starts = [departureValue(target.y)];
+            if (scoring && Math.abs(opt.nx) > 0.01) starts.push(departureValue(aim.y + (width - radius - aim.x) * opt.ny / opt.nx));
+            for (let value = 0; value <= 40; value += 2.5) starts.push(value);
+            for (const position of new Set(starts.map(n => Math.max(0, Math.min(40, Math.round(n * 2) / 2))))) {
+                const y = departureY(position), start = departure(y);
+                if (!canLaunch(objects, y)) continue;
+                for (const route of paths) {
+                    const path = flight(start, aim, route);
+                    if (!path) continue;
+                    const next = path.points[1], prev = path.points.at(-2);
+                    const degrees = Math.round(Math.atan2(next.y - y, start.x - next.x) * 1800 / Math.PI) / 10;
+                    if (Math.abs(degrees) > 88) continue;
+                    let work = path.work;
+                    if (scoring) {
+                        const dot = ((aim.x - prev.x) * opt.nx + (aim.y - prev.y) * opt.ny) / distance(aim, prev);
+                        if (!(dot > 0.08)) continue;
+                        work += opt.work / (path.loss * (0.9 * dot) ** 2);
+                    }
+                    const velocity = Math.sqrt(2 * drag * work);
+                    if (velocity > speed(100) * 1.15) continue;
+                    const cost = work + (blocked(path.points, obstacles) ? 12000 : 0) + (route.length + (opt.banks || 0)) * 300;
+                    candidates.push({ y, degrees, position, velocity, cost });
+                }
+            }
+            yield;
+        }
+        candidates.sort((a, b) => a.cost - b.cost);
+        const tried = new Set();
+        let best = null, firstWin = 0;
+        const variations = scoring ? [[0, 0.25], [0, 0.8], [-0.2, 0.6], [0.2, 0.6], [-0.4, 1], [0.4, 1]] :
+            [[0, 0], [0, 0.10], [0, -0.07], [0, 0.22], [-0.2, 0.1], [0.2, 0.1]];
+        for (const [offset, extra] of variations) {
+            for (const c of candidates) {
+                const degrees = Math.round((c.degrees + offset) * 10) / 10;
+                if (Math.abs(degrees) > 88) continue;
+                const power = Math.round(powerFor(c.velocity + extra) * 2) / 2;
+                const key = [c.position, degrees, power].join('/');
+                if (tried.has(key)) continue;
+                tried.add(key);
+                const action = { y: c.y, angle: Math.PI - degrees * Math.PI / 180, power };
+                const trial = run(objects, action, 'white');
+                const result = practiceResult(trial, goal, targetIndex);
+                if (result.achieved) {
+                    if (!best) firstWin = tried.size;
+                    const score = scoring ? trial.points.white : -result.gap;
+                    if (!best || score > best.score) best = { action, inputs: [c.position, degrees, power], score };
+                    if (scoring ? score === 12 : result.gap <= radius + 6.6) return best;
+                }
+                if ((best && tried.size >= firstWin + 80) || tried.size >= 3000) return best;
+                if (tried.size % 4 === 0) yield;
+            }
+        }
+        return best;
+    }
+
     return { width, height, radius, pins, defaults, distance, departure, departureY, departureValue, other,
-        canLaunch, perturb, normalizeRanges, run, nextTeam, measure, plan };
+        canLaunch, perturb, normalizeRanges, run, nextTeam, measure, plan, practiceShots, practiceResult };
 }
 
 if (typeof module !== 'undefined') module.exports = createBoccetteEngine;

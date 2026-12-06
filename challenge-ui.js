@@ -19,27 +19,27 @@ function createBoccetteChallenge(engine, portrait) {
     const scenarios = [
         {
             id: 'straight', name: 'Fermati corto',
-            description: 'Accosto diretto. Se la linea verso il boccino è libera, allinea i centri e dosa la forza per fermarti a un diametro di boccetta. Toccare forte il boccino può regalare l’accosto all’avversario.',
+            description: 'Porta la bianca entro 10 cm dal boccino, senza toccare sponde o regalare birilli.',
             objects: [{ team: 'jack', x: 392, y: 363 }]
         },
         {
             id: 'bank', name: 'Specchio a una sponda',
-            description: 'Se la via diretta è chiusa, rifletti il boccino oltre la lunga. A uguale distanza dalla sponda, il riferimento ideale è il punto medio. Sul tavolo simulato la perdita al rimbalzo dà il rapporto 4:5: se le proiezioni distano 4½ intervalli fra diamanti, mira dopo 2 dalla proiezione della partenza.',
+            description: 'Passa di fianco alle rosse. Tocca prima una sponda lunga, poi il boccino, e lascia la bianca a punto.',
             objects: [{ team: 'jack', x: 360, y: 253 }, { team: 'red', x: 688, y: 253 }, { team: 'red', x: 694, y: 284 }]
         },
         {
             id: 'short', name: 'Ritorno di corta',
-            description: 'Quando conviene arrivare al boccino da dietro, usa la corta opposta. Rifletti il boccino oltre la corta e leggi il punto di mira fra i suoi quattro intervalli. Controlla che l’andata passi di fianco al bersaglio prima di raggiungerlo al ritorno.',
+            description: 'Supera il boccino, tocca la sponda corta di fronte a te e raggiungilo al ritorno. Vince l’accosto più vicino.',
             objects: [{ team: 'jack', x: 360, y: 334 }, { team: 'red', x: 660, y: 305 }]
         },
         {
             id: 'double', name: 'Doppio specchio',
-            description: 'Scegli le due sponde quando un solo rimbalzo attraversa un ostacolo. Rifletti prima sulla seconda, poi sulla prima. Leggi la battuta sui diamanti e verifica che la retta raggiunga davvero la sponda prevista prima dell’angolo.',
+            description: 'Aggira il gruppo di boccette con due rimbalzi. Il primo contatto con una palla deve essere quello con il boccino.',
             objects: [{ team: 'jack', x: 383, y: 315 }, { team: 'red', x: 675, y: 293 }, { team: 'red', x: 702, y: 325 }, { team: 'white', x: 667, y: 355 }]
         },
         {
             id: 'pins', name: 'Linea del castello',
-            description: 'Unisci il centro della boccetta avversaria al birillo che vuoi prendere. Immagina la tua boccetta dall’altro lato dell’avversaria su quella retta e mira al suo centro. Prima di tirare, controlla dove scappa la tua.',
+            description: 'Spingi la rossa sui birilli. I birilli abbattuti dalla bianca danno punti all’avversario.',
             objects: [{ team: 'jack', x: 429, y: 158 }, { team: 'red', x: 663, y: 277 }]
         },
         {
@@ -48,10 +48,34 @@ function createBoccetteChallenge(engine, portrait) {
             objects: [{ team: 'jack', x: 400, y: 280 }]
         }
     ];
+    const tutorials = {
+        straight: ['Trova il boccino dorato. Fai scorrere Partenza finché fra la bianca e il boccino c’è un corridoio libero.',
+            'Tocca il panno appena davanti al boccino per orientare la bianca. Abbassa la forza per farla arrivare quasi ferma.',
+            'Premi Tira e leggi la distanza tra i centri. Se ti fermi corto, aumenta un poco la forza. Suggerisci tiro gioca un esempio che puoi rivedere con il cursore.'],
+        approach: ['Individua la rossa più vicina al boccino. Per prendere il punto devi fermare la tua bianca ancora più vicino.',
+            'Scegli una partenza che lasci libero un lato del boccino. Mira a quel lato e riduci la forza. Se la strada è chiusa, prova una sponda.',
+            'Confronta le due distanze finali. A panno libero il traguardo dell’esercizio è entro 10 cm dal boccino.'],
+        contact: ['Segui con lo sguardo la linea dalla tua partenza al boccino dorato. Le altre boccette e il castello devono restare fuori dal percorso.',
+            'Tocca il boccino per mirare al centro. Regola la forza perché la bianca lo raggiunga appena e si fermi vicino.',
+            'Dopo il tiro controlla sia il primo contatto sia chi ha la boccetta più vicina al boccino.'],
+        bank: ['Scegli una delle due sponde lunghe. Immagina un boccino dietro la sponda, alla stessa distanza dal bordo del boccino vero.',
+            'Guarda dalla partenza verso il boccino immaginario. La linea taglia la lunga vicino al diamante di mira. Per esempio, se partenza e boccino distano ugualmente dalla lunga e li separano 4½ intervalli lungo il bordo, conta 2 intervalli dal tuo angolo. Su questo tavolo la bianca copre i restanti 2½ dopo la battuta.',
+            'Prova il tiro. La sponda rallenta la bianca. Con Suggerisci tiro osserva il pallino numerato 1 e leggi la battuta effettiva in intervalli fra diamanti.'],
+        short: ['Guarda la sponda corta di fronte alla tua partenza. Immagina un secondo boccino oltre quel bordo, alla stessa profondità del primo.',
+            'Sposta la partenza di lato finché la linea verso il boccino immaginario passa accanto a quello vero. Mira al punto in cui quella linea attraversa la corta.',
+            'La bianca deve oltrepassare il boccino e toccarlo tornando verso di te. Dopo il tiro leggi il riferimento della corta sulla scala da 0 a 40.'],
+        double: ['Scegli da quale lato vuoi arrivare al boccino. La sponda che lo precede sarà la seconda. Cerca una prima sponda raggiungibile senza urtare il gruppo.',
+            'Immagina il boccino riflesso oltre la seconda sponda. Rifletti questa immagine oltre la prima. La linea dalla partenza all’ultima immagine indica dove mirare sulla prima sponda.',
+            'Premi Suggerisci tiro per vedere un esempio giocato. Segui i segni 1 e 2 sul panno, poi riprova mirando al primo riferimento.'],
+        pins: ['Individua il bersaglio cerchiato e scegli un birillo. Immagina la linea che unisce il centro del bersaglio a quel birillo.',
+            'Prolunga la linea dietro il bersaglio. Immagina lì una bianca che lo sfiora. Mira al centro della bianca immaginaria per spingere il bersaglio lungo la linea.',
+            'Premi Suggerisci tiro, poi Primo contatto. Guarda da che lato la bianca tocca il bersaglio. Porta il cursore fino in fondo e segui la sua traccia colorata fino ai birilli.']
+    };
     let active = null;
     let visible = false;
     let pending = 0;
     let raf = 0;
+    let search = null;
     let ranges = { ...engine.defaults };
     try { ranges = engine.normalizeRanges(JSON.parse(localStorage.getItem(storageKey))); } catch {}
 
@@ -73,10 +97,47 @@ function createBoccetteChallenge(engine, portrait) {
     }
 
     function setActive(state) {
+        search = null;
         active = state;
         states.set(state.mode, state);
         refresh();
         scheduleOpponent();
+    }
+
+    function goal() {
+        const id = scenarios[active.index].id;
+        return id === 'custom' ? $('practice-goal').value : id;
+    }
+
+    function targetIndex() {
+        if (goal() !== 'pins') return active.objects.findIndex(ball => ball.team === 'jack');
+        return active.targetIndex ?? Math.max(0, active.objects.findIndex(ball => ball.team === 'red'));
+    }
+
+    function updateTutorial() {
+        const custom = scenarios[active.index].id === 'custom';
+        const select = $('pin-target');
+        const steps = [...tutorials[goal()]];
+        if (custom) steps[0] = 'Disponi boccino e boccette sul panno. ' + steps[0];
+        const list = $('tutorial-steps');
+        if (list.dataset.key !== steps[0]) {
+            list.replaceChildren(...steps.map(step => Object.assign(document.createElement('li'), { textContent: step })));
+            list.dataset.key = steps[0];
+        }
+        const choose = custom && goal() === 'pins';
+        $('target-control').hidden = $('move-target').hidden = !choose;
+        if (choose) {
+            const key = active.objects.map(ball => ball.team).join('/');
+            if (select.dataset.key !== key) {
+                let reds = 0;
+                select.replaceChildren(...active.objects.flatMap((ball, i) => ball.team === 'white' ? [] :
+                    [new Option(ball.team === 'jack' ? 'Boccino' : 'Rossa ' + (++reds), i)]));
+                select.dataset.key = key;
+            }
+            select.value = String(targetIndex());
+        }
+        select.disabled = $('practice-goal').disabled = $('move-target').disabled = !!active.animation;
+        $('move-target').setAttribute('aria-pressed', active.place === 'target');
     }
 
     function name(team) {
@@ -99,6 +160,8 @@ function createBoccetteChallenge(engine, portrait) {
         const scenario = practice ? scenarios[active.index] : null;
         choices.hidden = !practice;
         edit.hidden = scenario?.id !== 'custom';
+        $('practice-tutorial').hidden = !practice;
+        if (practice) updateTutorial();
         $('route-help').hidden = !practice;
         $('repeat-route').hidden = !practice || !active.outcome;
         $('match-bar').hidden = practice;
@@ -128,7 +191,7 @@ function createBoccetteChallenge(engine, portrait) {
     }
 
     function canPlay() {
-        return !active.animation && !active.ended && !aiTurn() && !active.place;
+        return !search && !active.animation && !active.ended && !aiTurn() && !active.place;
     }
 
     function refresh() {
@@ -146,6 +209,7 @@ function createBoccetteChallenge(engine, portrait) {
         $('match-power-value').value = format.format(active.inputs[2]) + '%';
         $('match-shoot').disabled = disabled || !engine.canLaunch(active.objects, readShot().y);
         $('route-help').disabled = disabled;
+        $('repeat-route').disabled = !!active.animation;
         $('next-hand').hidden = practice || !active.ended || active.round >= active.limit;
         $('new-match').disabled = Boolean(active.animation);
         $('clear-obstacles').disabled = Boolean(active.animation);
@@ -158,12 +222,17 @@ function createBoccetteChallenge(engine, portrait) {
         }
         let label = portrait() ? 'Partenza in basso.' : 'Partenza a destra.';
         if (active.animation) label = practice ? 'Tiro in corso.' : name(active.animation.team) + ' tira.';
-        else if (active.place) label = active.place === 'jack' ? 'Tocca il panno per spostare il boccino.' : 'Tocca il panno per piazzare la boccetta.';
+        else if (search) label = 'Cerco un tiro che realizzi l’obiettivo…';
+        else if (active.place) label = active.place === 'target' ? 'Tocca la nuova posizione del bersaglio.' :
+            active.place === 'jack' ? 'Tocca il panno per spostare il boccino.' : 'Tocca il panno per piazzare la boccetta.';
         else if (!practice && !active.ended) {
             label = 'Mano ' + active.round + '/' + active.limit + ' · ' + (ai ? 'L’AI sta scegliendo il tiro.' : 'Tocca a ' + name(active.team) + '. ' + label);
         } else if (!practice) label = 'Mano ' + active.round + '/' + active.limit + ' conclusa.';
         const status = label + (active.note ? ' ' + active.note : '');
         if ($('challenge-status').textContent !== status) $('challenge-status').textContent = status;
+        $('shot-reading').hidden = !practice || !active.outcome || !!active.animation;
+        $('replay-control').hidden = $('shot-reading').hidden;
+        if (!$('shot-reading').hidden) $('shot-reading').textContent = reading(active.outcome);
         draw(active.animation?.frame);
     }
 
@@ -233,19 +302,34 @@ function createBoccetteChallenge(engine, portrait) {
             ctx.fillStyle = i % 2 ? '#acb6bd' : '#ebbf69';
             ctx.fillText(i * 10, ...boardPoint(width + 21, y));
         }
-        const fallen = frame?.fallen ?? [];
+        const replay = active.mode === 'practice' && !active.animation ? active.outcome : null;
+        if (replay && active.replay < replay.frames.length - 1) {
+            frame = replay.frames[active.replay];
+        }
+        const fallen = frame?.fallen ?? replay?.frames.at(-1)?.fallen ?? [];
         pins.forEach((pin, i) => {
             if (!fallen.includes(i)) circle(pin.x, pin.y, 3.5, i === 0 ? '#ff8b79' : '#efe3bf');
         });
-        if (active.mode === 'practice' && active.outcome && !frame) {
-            line(active.outcome.track, '#d8eddd', 3);
-            active.outcome.bounces.forEach(point => circle(point.x, point.y, 5, '#d8eddd'));
+        const target = active.mode === 'practice' ? targetIndex() : -1;
+        if (replay && !frame) {
+            line(replay.track, '#d8eddd', 3);
+            if (goal() === 'pins') {
+                line([active.objects[target], ...replay.frames.map(f => f.objects[target])], palette[active.objects[target].team], 4, true);
+            }
+            relevantBounces(replay).forEach((hit, i) => {
+                circle(hit.x, hit.y, 12, '#17251b');
+                ctx.fillStyle = '#ffdc93';
+                ctx.font = 'bold 19px sans-serif';
+                ctx.fillText(i + 1, ...boardPoint(hit.x, hit.y));
+            });
         }
-        for (const ball of frame?.objects ?? active.objects) {
+        const shown = frame?.objects ?? replay?.objects ?? active.objects;
+        for (const [i, ball] of shown.entries()) {
             circle(ball.x, ball.y, ball.team === 'jack' ? 6.5 : radius, palette[ball.team]);
             if (ball.team === 'jack') circle(ball.x, ball.y, 13, '#f0c255', true);
+            if (i === target && goal() === 'pins') circle(ball.x, ball.y, radius + 8, '#b8f1d0', true);
         }
-        if (canPlay()) {
+        if (canPlay() && !replay) {
             const action = readShot();
             const start = engine.departure(action.y);
             const handle = { x: start.x + Math.cos(action.angle) * 112, y: start.y + Math.sin(action.angle) * 112 };
@@ -255,34 +339,37 @@ function createBoccetteChallenge(engine, portrait) {
         }
     }
 
+    function relevantBounces(outcome) {
+        const first = outcome.contacts[0];
+        return first ? outcome.bounces.slice(0, first.rails) : outcome.bounces;
+    }
+
+    function reading(outcome) {
+        const notes = relevantBounces(outcome).map((hit, i) => {
+            const long = hit.rail === 'top' || hit.rail === 'bottom';
+            const reference = long ? 8 * (width - radius - hit.x) / (width - 2 * radius) : engine.departureValue(hit.y);
+            return 'Battuta ' + (i + 1) + (long ? ' sulla lunga ' + (hit.rail === 'top' ? 'destra' : 'sinistra') +
+                ' guardando dalla partenza, a ' + format.format(reference) + ' intervalli dal tuo angolo' :
+                (hit.rail === 'far' ? ' sulla corta opposta' : ' sulla corta di partenza') + ', riferimento ' + format.format(reference)) + '.';
+        });
+        return 'Partenza ' + format.format(active.inputs[0]) + ' · Direzione ' + format.format(active.inputs[1]) +
+            '° · Forza ' + format.format(active.inputs[2]) + '%. ' + notes.join(' ') +
+            (goal() === 'pins' ? ' La traccia colorata segue il bersaglio, quella chiara segue la bianca.' : '');
+    }
+
     function outcomeText(outcome) {
-        const scenario = scenarios[active.index];
-        const goal = scenario.id === 'custom' ? $('practice-goal').value : scenario.id;
-        const hit = outcome.contacts[0]?.team === 'jack' ? outcome.contacts[0] : null;
-        const first = outcome.bounces[0];
-        let diamondNote = '';
-        if (first?.rail === 'top' || first?.rail === 'bottom') {
-            const number = 8 * (width - radius - first.x) / (width - 2 * radius);
-            diamondNote = ' Prima battuta a ' + format.format(number) + ' intervalli fra diamanti dalla corta di partenza.';
-        }
-        if (first?.rail === 'far') diamondNote = ' Battuta sulla corta opposta al riferimento ' + format.format(engine.departureValue(first.y)) + '.';
-        if (goal === 'bank' || goal === 'short' || goal === 'double') {
-            const count = goal === 'double' ? 2 : 1;
-            if (goal === 'short' && first?.rail !== 'far') return 'Cerca la corta opposta per colpire il boccino da dietro.';
-            if (goal === 'bank' && first?.rail !== 'top' && first?.rail !== 'bottom') return 'Cerca il rimbalzo su una sponda lunga.';
-            if (hit?.rails === count) return 'Boccino raggiunto dopo ' + count + (count === 1 ? ' sponda.' : ' sponde.') + diamondNote;
-            return hit ? 'Boccino raggiunto dopo ' + hit.rails + ' rimbalzi. Cercane ' + count + '.' :
-                'Il boccino non è stato il primo contatto. Prova a cambiare la battuta.';
-        }
-        const cue = outcome.objects.at(-1);
-        const jack = outcome.objects.find(item => item.team === 'jack');
-        const cm = engine.distance(cue, jack) / 4;
-        if (goal === 'straight' && cm <= 10 && !outcome.bounces.length && !outcome.points.red) {
-            return 'Accosto diretto riuscito. Distanza tra i centri ' + format.format(cm) + ' cm.';
-        }
-        const pinsText = 'Birilli: ' + outcome.points.white + ' a favore, ' + outcome.points.red + ' contro.';
-        const contact = goal === 'contact' ? (hit ? 'Boccino colpito per primo. ' : 'Il boccino non è stato il primo contatto. ') : '';
-        return contact + pinsText + ' Distanza finale dal boccino ' + format.format(cm) + ' cm.' + diamondNote;
+        const objective = goal();
+        const result = engine.practiceResult(outcome, objective, targetIndex());
+        const first = outcome.contacts[0];
+        const cm = value => format.format(value / 4) + ' cm';
+        const firstContact = !first ? 'Nessun contatto.' : 'Primo contatto con ' +
+            ({jack: 'il boccino', red: 'una rossa', white: 'una bianca'}[first.team]) +
+            ' dopo ' + first.rails + (first.rails === 1 ? ' sponda.' : ' sponde.');
+        return (result.achieved ? 'Obiettivo raggiunto. ' : 'Obiettivo da riprovare. ') +
+            'Birilli ' + outcome.points.white + ' a favore, ' + outcome.points.red + ' contro. ' +
+            'Accosto a fine tiro ' + result.accosto.white + '–' + result.accosto.red + ' (bianco–rosso). ' +
+            'La tua bianca è a ' + cm(result.gap) + ' dal boccino' +
+            (Number.isFinite(result.rival) ? ', la rossa più vicina a ' + cm(result.rival) : '') + '. ' + firstContact;
     }
 
     function finishShot() {
@@ -290,6 +377,12 @@ function createBoccetteChallenge(engine, portrait) {
         active.animation = null;
         active.outcome = outcome;
         if (active.mode === 'practice') {
+            active.replay = outcome.frames.length - 1;
+            $('shot-replay').max = active.replay;
+            $('shot-replay').value = active.replay;
+            $('replay-value').value = '100%';
+            $('replay-rail').hidden = outcome.moments.rail === undefined;
+            $('replay-contact').hidden = outcome.moments.contact === undefined;
             active.note = outcomeText(outcome);
         } else {
             active.objects = outcome.objects;
@@ -351,17 +444,20 @@ function createBoccetteChallenge(engine, portrait) {
     }
 
     function placement(point) {
-        const team = active.place;
-        const safeObjects = active.objects.filter(item => team !== 'jack' || item.team !== 'jack');
+        const moving = active.place === 'target' ? targetIndex() : active.place === 'jack' ?
+            active.objects.findIndex(item => item.team === 'jack') : -1;
+        const team = active.objects[moving]?.team ?? active.place;
+        const safeObjects = active.objects.filter((_, i) => i !== moving);
         const size = team === 'jack' ? 6.5 : radius;
         const allowed = point.x >= size && point.x <= width - size &&
             point.y >= size && point.y <= height - size &&
             safeObjects.every(item => engine.distance(item, point) > size + (item.team === 'jack' ? 6.5 : radius)) &&
             pins.every(pin => engine.distance(pin, point) > size + 3);
-        if (team !== 'jack' && safeObjects.length >= 9) {
+        if (moving < 0 && safeObjects.length >= 9) {
             active.note = 'Sul tavolo ci sono già otto boccette.';
         } else if (allowed) {
-            active.objects = [...safeObjects, { ...point, team }];
+            if (moving >= 0) active.objects[moving] = { ...point, team };
+            else active.objects.push({ ...point, team });
             active.place = null;
             active.outcome = null;
             active.note = '';
@@ -371,6 +467,7 @@ function createBoccetteChallenge(engine, portrait) {
 
     table.addEventListener('click', event => {
         if (active.animation || active.ended || aiTurn()) return;
+        search = null;
         const box = table.getBoundingClientRect();
         const x = (event.clientX - box.left) * table.width / box.width - margin;
         const y = (event.clientY - box.top) * table.height / box.height - margin;
@@ -403,32 +500,76 @@ function createBoccetteChallenge(engine, portrait) {
         if (canPlay() && engine.canLaunch(active.objects, action.y)) shoot(action, active.team ?? 'white');
     });
     $('route-help').addEventListener('click', () => {
-        const scenario = scenarios[active.index];
-        const goal = scenario.id === 'custom' ? $('practice-goal').value : scenario.id;
-        const suggested = engine.plan(active.objects, 'white', goal);
-        if (suggested) {
-            const degrees = 180 - suggested.angle * 180 / Math.PI;
-            active.inputs = [
-                Math.round(engine.departureValue(suggested.y) * 2) / 2,
-                Math.round((degrees > 180 ? degrees - 360 : degrees) * 10) / 10,
-                Math.round(suggested.power * 2) / 2
-            ];
-            active.note = 'Proposta del simulatore caricata. Provala con «Tira».';
-            active.outcome = null;
-        } else active.note = 'Non ho trovato un tiro partendo da una posizione libera.';
+        if (!canPlay()) return;
+        active.outcome = null;
+        active.note = '';
+        const job = engine.practiceShots(active.objects, goal(), targetIndex());
+        search = job;
         refresh();
+        function advanceSearch() {
+            if (search !== job) return;
+            const until = performance.now() + 14;
+            do {
+                const step = job.next();
+                if (step.done) {
+                    search = null;
+                    if (step.value) {
+                        active.inputs = step.value.inputs;
+                        shoot(step.value.action, 'white');
+                    } else {
+                        active.note = 'Nessun tiro a punto trovato per questo obiettivo. Puoi provare a mano o cambiare la disposizione.';
+                        refresh();
+                    }
+                    return;
+                }
+            } while (performance.now() < until);
+            setTimeout(advanceSearch, 0);
+        }
+        setTimeout(advanceSearch, 0);
     });
     $('repeat-route').addEventListener('click', () => {
         active.outcome = null;
         active.note = '';
         refresh();
     });
+    function seek(index) {
+        active.replay = index;
+        $('shot-replay').value = index;
+        $('replay-value').value = Math.round(100 * index / (active.outcome.frames.length - 1)) + '%';
+        draw();
+    }
+    $('shot-replay').addEventListener('input', event => seek(event.target.valueAsNumber));
+    $('replay-rail').addEventListener('click', () => seek(active.outcome.moments.rail));
+    $('replay-contact').addEventListener('click', () => seek(active.outcome.moments.contact));
+    function resetPractice() {
+        search = null;
+        active.place = null;
+        active.note = '';
+        active.outcome = null;
+        refresh();
+    }
+    $('practice-goal').addEventListener('change', resetPractice);
+    $('pin-target').addEventListener('change', () => {
+        active.targetIndex = +$('pin-target').value;
+        resetPractice();
+    });
+    $('move-target').addEventListener('click', () => {
+        search = null;
+        active.place = active.place === 'target' ? null : 'target';
+        active.outcome = null;
+        active.note = '';
+        refresh();
+    });
     edit.querySelectorAll('[data-place]').forEach(button => button.addEventListener('click', () => {
+        search = null;
+        active.outcome = null;
         active.place = active.place === button.dataset.place ? null : button.dataset.place;
         active.note = '';
         refresh();
     }));
     $('clear-obstacles').addEventListener('click', () => {
+        search = null;
+        delete active.targetIndex;
         active.objects = active.objects.filter(item => item.team === 'jack');
         active.place = null;
         active.outcome = null;
@@ -465,6 +606,7 @@ function createBoccetteChallenge(engine, portrait) {
         },
         close() {
             visible = false;
+            search = null;
             clearTimeout(pending);
             cancelAnimationFrame(raf);
             if (active?.animation) finishShot();
