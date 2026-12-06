@@ -7,6 +7,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Italianno&display=swap" rel="stylesheet">
 <style>
 body {
+    --diamond-full: #f0c66a;
+    --diamond-half: #b6bec7;
     margin: 0;
     padding: 0;
     display: flex;
@@ -36,8 +38,12 @@ body {
     position: absolute;
     width: 10px;
     height: 10px;
-    background-color: #ecf0f1;
+    background-color: var(--diamond-full);
     transform: rotate(45deg);
+}
+
+.diamond-half {
+    background-color: var(--diamond-half);
 }
 
 #instructions {
@@ -356,16 +362,19 @@ function createDiamonds() {
     const existingDiamonds = gameContainer.querySelectorAll('.diamond');
     existingDiamonds.forEach(diamond => diamond.remove());
 
+    const longSide = Array.from({ length: 9 }, (_, i) => ({ x: i / 8, half: i % 2 !== 0 }));
+    const shortSide = Array.from({ length: 3 }, (_, i) => ({ y: (i + 1) / 4, half: i % 2 === 0 }));
     const diamondPositions = [
-        ...Array(9).fill().map((_, i) => ({x: i/8, y: 0})),
-        ...Array(9).fill().map((_, i) => ({x: i/8, y: 1})),
-        ...Array(5).fill().map((_, i) => ({x: 0, y: i/4})),
-        ...Array(5).fill().map((_, i) => ({x: 1, y: i/4}))
+        ...longSide.map(pos => ({ ...pos, y: 0 })),
+        ...longSide.map(pos => ({ ...pos, y: 1 })),
+        ...shortSide.map(pos => ({ ...pos, x: 0 })),
+        ...shortSide.map(pos => ({ ...pos, x: 1 }))
     ];
 
     diamondPositions.forEach(pos => {
         let diamond = createDiv('');
         diamond.addClass('diamond');
+        if (pos.half) diamond.addClass('diamond-half');
         diamond.position(pos.x * TABLE_WIDTH + 15, pos.y * TABLE_HEIGHT + 15);
         diamond.parent('game-container');
     });
@@ -545,6 +554,9 @@ function checkCollision(ball1, ball2) {
     const exercise = document.getElementById('zero-exercise');
     const table = document.getElementById('zero-table');
     const context = table.getContext('2d');
+    const tableStyle = getComputedStyle(table);
+    const fullDiamondColor = tableStyle.getPropertyValue('--diamond-full').trim();
+    const halfDiamondColor = tableStyle.getPropertyValue('--diamond-half').trim();
     const form = document.getElementById('zero-form');
     const start = document.getElementById('zero-start');
     const confirm = document.getElementById('zero-confirm');
@@ -606,7 +618,7 @@ function checkCollision(ball1, ball2) {
         context.fillRect(-15, -15, tableWidth + 30, tableHeight + 30);
         context.fillStyle = '#198449';
         context.fillRect(0, 0, tableWidth, tableHeight);
-        context.fillStyle = '#8ed9bb';
+        context.fillStyle = '#235f50';
         context.fillRect(tableWidth, 0, 15, tableHeight);
         context.textBaseline = 'middle';
         context.font = 'bold 22px Arial';
@@ -614,14 +626,14 @@ function checkCollision(ball1, ball2) {
 
         for (let value = 0; value <= 40; value += 10) {
             const y = startY(value);
-            context.fillStyle = '#ecf0f1';
+            context.fillStyle = value % 20 === 0 ? fullDiamondColor : halfDiamondColor;
             diamond(-6, y);
             diamond(tableWidth + 8, y);
             context.fillText(String(value), tableWidth + 32, y);
         }
         for (let index = 0; index <= 8; index++) {
             const x = tableWidth - radius - longRail * index / 8;
-            context.fillStyle = '#ecf0f1';
+            context.fillStyle = index % 2 === 0 ? fullDiamondColor : halfDiamondColor;
             diamond(x, -6);
             diamond(x, tableHeight + 6);
             if (index >= 1 && index <= 4) {
