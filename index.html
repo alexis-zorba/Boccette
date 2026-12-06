@@ -1,235 +1,110 @@
-<html>
+<!doctype html>
+<html lang="it">
 <head>
-<base href="https://boccettetrainingtable.netlify.app/">
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Boccette & Matamà</title>
-<link href="https://fonts.googleapis.com/css2?family=Italianno&display=swap" rel="stylesheet">
-<style>
-body {
-    --diamond-full: #f0c66a;
-    --diamond-half: #b6bec7;
-    margin: 0;
-    padding: 0;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    min-height: 100vh;
-    background-color: #2c3e50;
-    font-family: Arial, sans-serif;
-    color: #ecf0f1;
-    margin: 0;
-    padding: 0;
-}
-
-#game-container {
-    position: relative;
-    margin: 20px;
-}
-
-#pool-table {
-    background-color: #27ae60;
-    border: 20px solid #8b4513;
-    box-shadow: 0 0 20px rgba(0,0,0,0.5);
-}
-
-.diamond {
-    position: absolute;
-    width: 10px;
-    height: 10px;
-    background-color: var(--diamond-full);
-    transform: rotate(45deg);
-}
-
-.diamond-half {
-    background-color: var(--diamond-half);
-}
-
-#instructions {
-    text-align: center;
-    margin-top: 10px;
-    margin-bottom: 20px;
-    font-size: 14px;
-    color: #ecf0f1;
-}
-
-#watermark {
-    position: absolute;
-    left: 50%;
-    transform: translateX(-50%);
-    font-size: 72px;
-    font-family: 'Italianno', cursive;
-    color: rgba(255, 255, 255, 0.1);
-    pointer-events: none;
-    white-space: nowrap;
-}
-
-#credits {
-    margin-top: 10px;
-    margin-bottom: 10px;
-    font-size: 14px;
-    text-align: center;
-}
-
-#controls {
-    margin-top: 20px;
-    margin-bottom: 10px;
-    padding-top: 5px;
-    border-top: 0px solid #ecf0f1;
-}
-
-#controls input {
-    margin: 0 10px;
-    padding: 5px;
-}
-
-#controls button {
-    padding: 5px 10px;
-    background-color: #3498db;
-    color: white;
-    border: none;
-    cursor: pointer;
-}
-
-#controls button:hover {
-    background-color: #2980b9;
-}
-
-#message {
-    position: absolute;
-    top: 30%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    font-size: 24px;
-    color: red;
-    background-color: rgba(255, 255, 255, 0.8);
-    padding: 10px;
-    border-radius: 5px;
-    display: none;
-}
-#title {
-    font-family: 'Italianno', cursive;
-    font-size: 48px;
-    color: #ffffff;
-    text-align: center;
-    margin-top: 10px;
-    margin-bottom: 3px;
-}
-
-[hidden] {
-    display: none !important;
-}
-
-.exercise-button {
-    padding: 8px 14px;
-    background: #ecf0f1;
-    color: #233649;
-    border: 0;
-    border-radius: 4px;
-    cursor: pointer;
-    font: inherit;
-}
-
-.exercise-button:disabled {
-    opacity: 0.6;
-    cursor: default;
-}
-
-#open-exercise {
-    margin: 8px 0;
-}
-
-#zero-exercise {
-    box-sizing: border-box;
-    width: min(100%, 1000px);
-    padding: 12px 16px 0;
-}
-
-#zero-exercise h2 {
-    margin: 12px 0 6px;
-    font-size: 1.35rem;
-}
-
-#zero-exercise p {
-    margin: 6px 0;
-}
-
-#zero-table {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-#zero-form {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 8px;
-}
-
-#zero-start {
-    width: 5rem;
-    padding: 7px;
-    font: inherit;
-}
-
-#zero-result {
-    min-height: 3em;
-    margin-top: 12px;
-    line-height: 1.5;
-}
-</style>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111a16">
+<title>Boccette &amp; Matamà · Training Table</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=DM+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="training.css">
 </head>
 <body>
-<h1 id="title">Boccette & Matamà</h1>
-<button type="button" class="exercise-button" id="open-exercise">Esercizio Punto Zero</button>
-<div id="controls">
-    <label for="tableWidth">Larghezza (cm):</label>
-    <input type="number" id="tableWidth" value="277.0" min="100" max="500" step="0.1">
-    <label for="tableLength">Lunghezza (cm):</label>
-    <input type="number" id="tableLength" value="138.5" min="100" max="500" step="0.1">
-    <label for="friction">Coefficiente di scorrimento (0-1):</label>
-    <input type="number" id="friction" value="0.965" min="0.8" max="0.999" step="0.001">
-    <label for="showGhost">Mostra traiettoria:</label>
-    <input type="checkbox" id="showGhost">
-    <button onclick="updateTable()">Aggiorna</button>
-</div>
-
-<div id="instructions">
-    Clicca per posizionare la palla rossa, poi la bianca, infine sposta il mouse per definire direzione e forza
-</div>
-
-<div id="game-container">
-    <div id="pool-table"></div>
-    <div id="watermark">Boccette & Matamà</div>
-    <div id="message"></div>
-</div>
-
-<section id="zero-exercise" aria-labelledby="zero-title" hidden>
-    <button type="button" class="exercise-button" id="close-exercise">Torna al gioco libero</button>
-    <h2 id="zero-title">Punto Zero · Arrivo al 60</h2>
-    <p id="zero-instructions">Mira allo zero B. Scegli la partenza sulla sponda corta destra, anche fra due diamanti.</p>
-    <canvas id="zero-table" width="1188" height="626" aria-label="Tavolo con scala dei diamanti, bersaglio 60 e punto di mira zero B" aria-describedby="zero-instructions"></canvas>
-    <form id="zero-form">
-        <label for="zero-start">Partenza (0–40)</label>
-        <input type="number" id="zero-start" min="0" max="40" step="0.5" required>
-        <button type="submit" class="exercise-button" id="zero-confirm" disabled>Conferma</button>
-        <button type="button" class="exercise-button" id="zero-retry" hidden>Riprova</button>
-    </form>
-    <div id="zero-result" role="status"></div>
-</section>
-
-<div id="credits">Developed by molder, for boccettari friends, in honor of Nino Agliolo.</div>
+<header class="site-header">
+    <a class="brand" href="./">
+        <span class="brand-ball" aria-hidden="true"></span>
+        <span><strong>Boccette &amp; Matamà</strong><small>Training Table</small></span>
+    </a>
+    <nav class="mode-switch" aria-label="Modalità">
+        <button type="button" id="open-exercise" aria-pressed="true">Scuola di tiro</button>
+        <button type="button" id="close-exercise" aria-pressed="false">Gioco libero</button>
+    </nav>
+</header>
+<main id="training">
+    <aside id="lesson-guide" aria-label="Tecniche">
+        <h1>Scuola del<br> Punto Zero</h1>
+        <p class="course-note">Dalle lezioni di Nino Agliolo</p>
+        <div id="techniques" class="techniques" role="group" aria-label="Scegli una tecnica"></div>
+        <a class="lesson-link" href="https://www.youtube.com/watch?v=gsiiPOZJDXQ" target="_blank" rel="noopener">Guarda la lezione di Agliolo ↗</a>
+    </aside>
+    <section class="workspace" aria-label="Tavolo di allenamento">
+        <div class="workspace-bar">
+            <span class="workspace-name" id="workspace-name">Tavolo di esercizio</span>
+            <div class="view-actions" role="group" aria-label="Vista del tavolo">
+                <button type="button" id="rotate-table"><span aria-hidden="true">↻</span> Ruota tavolo</button>
+                <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> <span id="fullscreen-label">Schermo intero</span></button>
+            </div>
+        </div>
+        <section id="zero-exercise" class="board-content" aria-labelledby="zero-title">
+            <div class="lesson-intro">
+                <h2 id="zero-title"></h2>
+                <p id="technique-description"></p>
+                <div id="exercise-choices" class="exercise-choices" role="group" aria-label="Scegli un esercizio"></div>
+            </div>
+            <div class="table-panel">
+                <div id="zero-instructions" class="table-instructions">
+                    <span class="start-tag"><span aria-hidden="true" id="start-arrow">→</span> Partenza <span id="start-side"></span></span>
+                    <span id="exercise-prompt"></span>
+                </div>
+                <form id="zero-form" class="shot-form">
+                    <div class="departure-slider">
+                        <label for="zero-start">Partenza <output id="chosen-start" for="zero-start">—</output></label>
+                        <div class="slider-scale">
+                            <span aria-hidden="true">0</span>
+                            <input type="range" id="zero-start" min="0" max="40" step="0.5" value="20">
+                            <span aria-hidden="true">40</span>
+                        </div>
+                    </div>
+                    <button type="submit" class="primary-button" id="zero-confirm" disabled>Conferma tiro</button>
+                    <button type="button" id="zero-retry" hidden>Riprova</button>
+                    <span class="diamond-key"><span class="key-mark" aria-hidden="true"></span> Interi <span class="key-mark half" aria-hidden="true"></span> Mezzi</span>
+                </form>
+                <div id="zero-result" class="result" role="status"></div>
+                <canvas id="zero-table" aria-label="Tavolo con sponda di partenza, bersaglio e punto di mira" aria-describedby="zero-instructions"></canvas>
+            </div>
+        </section>
+        <section id="free-play" class="board-content" aria-labelledby="free-title" hidden>
+            <div class="lesson-intro">
+                <h1 id="free-title">Gioco libero</h1>
+                <p>Posiziona la rossa, poi la bianca. Scegli la direzione e la forza con il terzo tocco o clic.</p>
+            </div>
+            <div class="table-panel free-panel">
+                <div id="free-viewport">
+                    <div id="game-container">
+                        <div id="pool-table"></div>
+                        <div id="watermark" aria-hidden="true">Boccette &amp; Matamà</div>
+                    </div>
+                </div>
+                <p id="message" role="status"></p>
+            </div>
+            <form id="controls" class="free-settings">
+                <label for="tableWidth">Lato lungo <small>cm</small>
+                    <input type="number" id="tableWidth" value="277.0" min="100" max="500" step="0.1">
+                </label>
+                <label for="tableLength">Lato corto <small>cm</small>
+                    <input type="number" id="tableLength" value="138.5" min="100" max="500" step="0.1">
+                </label>
+                <label for="friction">Scorrimento
+                    <input type="number" id="friction" value="0.965" min="0.8" max="0.999" step="0.001">
+                </label>
+                <label class="ghost-toggle"><input type="checkbox" id="showGhost"> Mostra traiettoria</label>
+                <button type="submit">Aggiorna tavolo</button>
+            </form>
+        </section>
+    </section>
+</main>
+<footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.4.0/p5.js"></script>
 <script>
+
 let TABLE_WIDTH = 1108; // 277cm * 4px/cm
 let TABLE_HEIGHT = 554; // 138.5cm * 4px/cm
 const BALL_DIAMETER = 23.2; // 58mm * 4px/cm * 0.1cm/mm
 let FRICTION = 0.90;
 const RESTITUTION = 0.8;
-const shotlenght = 50
+const shotLength = 50;
 
 let whiteBall, redBall;
 let startX, startY;
@@ -241,10 +116,14 @@ let castle;
 let message;
 let ballPath = [];
 let placingRedBall = true;
+let pointerX, pointerY;
+const mobileWidth = matchMedia('(max-width: 760px)');
+let boardPortrait = mobileWidth.matches;
 
 function setup() {
-    updateTable();
     message = document.getElementById('message');
+    updateTable();
+    if (document.getElementById('free-play').hidden) noLoop();
 }
 
 function updateTable() {
@@ -258,7 +137,12 @@ function updateTable() {
     }
     canvas = createCanvas(TABLE_WIDTH, TABLE_HEIGHT);
     canvas.parent('pool-table');
-    canvas.mousePressed(canvasMousePressed);
+    canvas.elt.addEventListener('pointermove', updatePointer);
+    canvas.elt.addEventListener('pointerdown', event => {
+        if (event.button !== 0 || !event.isPrimary) return;
+        updatePointer(event);
+        canvasMousePressed();
+    });
     
     document.getElementById('game-container').style.width = TABLE_WIDTH + 40 + 'px';
     document.getElementById('game-container').style.height = TABLE_HEIGHT + 40 + 'px';
@@ -270,6 +154,33 @@ function updateTable() {
     updateWatermarkPosition();
     ballPath = [];
     placingRedBall = true;
+    isDragging = false;
+    resizeFreeTable();
+}
+
+function updatePointer(event) {
+    const bounds = canvas.elt.getBoundingClientRect();
+    const screenX = (event.clientX - bounds.left) / bounds.width;
+    const screenY = (event.clientY - bounds.top) / bounds.height;
+    pointerX = (boardPortrait ? screenY : screenX) * width;
+    pointerY = (boardPortrait ? 1 - screenX : screenY) * height;
+}
+
+function resizeFreeTable() {
+    const viewport = document.getElementById('free-viewport');
+    const container = document.getElementById('game-container');
+    const availableWidth = viewport.parentElement.clientWidth - 24;
+    if (availableWidth <= 0) return;
+    const outerWidth = TABLE_WIDTH + 40;
+    const outerHeight = TABLE_HEIGHT + 40;
+    const displayWidth = boardPortrait ? outerHeight : outerWidth;
+    const displayHeight = boardPortrait ? outerWidth : outerHeight;
+    const availableHeight = Math.max(300, window.innerHeight * 0.72);
+    const scale = Math.min(1, availableWidth / displayWidth, availableHeight / displayHeight);
+    viewport.style.width = displayWidth * scale + 'px';
+    viewport.style.height = displayHeight * scale + 'px';
+    const rotation = boardPortrait ? `translateX(${outerHeight * scale}px) rotate(90deg) ` : '';
+    container.style.transform = `${rotation}scale(${scale})`;
 }
 
 function updateWatermarkPosition() {
@@ -278,7 +189,7 @@ function updateWatermarkPosition() {
 }
 
 function draw() {
-    background('#27ae60');
+    background('#205b40');
     castle.display();
     
     if (showGhost && ballPath.length > 0) {
@@ -311,7 +222,7 @@ function draw() {
 
     if (isDragging) {
         stroke(255);
-        line(startX, startY, mouseX, mouseY);
+        line(startX, startY, pointerX, pointerY);
         if (showGhost) {
             drawGhostPath();
         }
@@ -333,14 +244,14 @@ function draw() {
 
 function canvasMousePressed() {
     if (placingRedBall) {
-        redBall.x = mouseX;
-        redBall.y = mouseY;
+        redBall.x = pointerX;
+        redBall.y = pointerY;
         redBall.vx = 0;
         redBall.vy = 0;
         placingRedBall = false;
     } else if (!isDragging) {
-        startX = mouseX;
-        startY = mouseY;
+        startX = pointerX;
+        startY = pointerY;
         whiteBall.x = startX;
         whiteBall.y = startY;
         whiteBall.vx = 0;
@@ -349,8 +260,8 @@ function canvasMousePressed() {
         ghostPath = [];
         ballPath = [];
     } else {
-        let force = dist(startX, startY, mouseX, mouseY) / shotlenght;
-        let angle = atan2(mouseY - startY, mouseX - startX);
+        let force = dist(startX, startY, pointerX, pointerY) / shotLength;
+        let angle = atan2(pointerY - startY, pointerX - startX);
         whiteBall.applyForce(force * cos(angle), force * sin(angle));
         isDragging = false;
         placingRedBall = true;
@@ -382,8 +293,8 @@ function createDiamonds() {
 
 function drawGhostPath() {
     let ghostBall = new Ball(startX, startY, BALL_DIAMETER, 'white');
-    let force = dist(startX, startY, mouseX, mouseY) / shotlenght;
-    let angle = atan2(mouseY - startY, mouseX - startX);
+    let force = dist(startX, startY, pointerX, pointerY) / shotLength;
+    let angle = atan2(pointerY - startY, pointerX - startX);
     ghostBall.applyForce(force * cos(angle), force * sin(angle));
 
     ghostPath = [];
@@ -403,9 +314,8 @@ function drawGhostPath() {
 
 function showMessage(text) {
     message.textContent = text;
-    message.style.display = 'block';
     setTimeout(() => {
-        message.style.display = 'none';
+        if (message.textContent === text) message.textContent = '';
     }, 2000);
 }
 
@@ -551,43 +461,100 @@ function checkCollision(ball1, ball2) {
 }
 
 (() => {
-    const exercise = document.getElementById('zero-exercise');
-    const table = document.getElementById('zero-table');
-    const context = table.getContext('2d');
+    const byId = id => document.getElementById(id);
+    const training = byId('training');
+    const guide = byId('lesson-guide');
+    const exercise = byId('zero-exercise');
+    const freePlay = byId('free-play');
+    const table = byId('zero-table');
+    const ctx = table.getContext('2d');
+    const start = byId('zero-start');
+    const chosenStart = byId('chosen-start');
+    const confirm = byId('zero-confirm');
+    const retry = byId('zero-retry');
+    const result = byId('zero-result');
+    const choices = byId('exercise-choices');
+    const schoolMode = byId('open-exercise');
+    const freeMode = byId('close-exercise');
+    const rotate = byId('rotate-table');
+    const fullscreen = byId('fullscreen');
     const tableStyle = getComputedStyle(table);
-    const fullDiamondColor = tableStyle.getPropertyValue('--diamond-full').trim();
-    const halfDiamondColor = tableStyle.getPropertyValue('--diamond-half').trim();
-    const form = document.getElementById('zero-form');
-    const start = document.getElementById('zero-start');
-    const confirm = document.getElementById('zero-confirm');
-    const retry = document.getElementById('zero-retry');
-    const result = document.getElementById('zero-result');
-    const open = document.getElementById('open-exercise');
-    const close = document.getElementById('close-exercise');
-    const freePlay = ['open-exercise', 'controls', 'instructions', 'game-container']
-        .map(id => document.getElementById(id));
+    const gold = tableStyle.getPropertyValue('--diamond-full').trim();
+    const gray = tableStyle.getPropertyValue('--diamond-half').trim();
+    const mint = tableStyle.getPropertyValue('--mint').trim();
+    const coral = '#ffac87';
+    const white = '#fff8e9';
     const tableWidth = 1108;
     const tableHeight = 554;
-    const leftMargin = 36;
-    const topMargin = 36;
+    const margin = 47;
     const radius = BALL_DIAMETER / 2;
     const longRail = tableWidth - 2 * radius;
     const shortRail = tableHeight - 2 * radius;
-    const arrival = 60;
-    const solution = arrival / 2;
     const practiceFriction = 0.965;
     const practiceSpeed = 12;
-    // At this aim, the practice shot from zero A (30) returns to approximately 30.
-    const zeroB = { x: tableWidth - radius - longRail * 0.70478, y: tableHeight - radius };
-    const target = { x: tableWidth - radius - longRail * (arrival - 40) / 80, y: radius };
     const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+    // With these speed and friction settings, the reference shot returns to 30.09.
+    const zeroB = { x: tableWidth - radius - longRail * 0.70478, y: tableHeight - radius };
+    const techniques = [
+        {
+            id: 'probe',
+            name: 'Tiro di prova',
+            description: 'Lo zero A è il primo riferimento interno contando dall’estremità 40 della corta. Parti da lì e mira allo zero B: il tiro campione torna allo zero A dopo tre sponde.',
+            values: [30]
+        },
+        {
+            id: 'rail',
+            name: 'Nino',
+            description: 'Striscio con arrivo in sponda. Leggi il bersaglio sul bordo: la scala continua dalla corta sulla lunga. Ricava la partenza e mira allo zero B.',
+            values: [20, 25, 50, 60, 70]
+        },
+        {
+            id: 'low',
+            name: 'Nino basso',
+            description: 'Segui il Nino fino al ritorno sulla corta di partenza. Nel simulatore il tiro 30 torna al 30; spostare la partenza di 5 punti sposta il ritorno di circa 7 nel verso opposto.',
+            values: [23, 30, 37]
+        },
+        {
+            id: 'fly',
+            name: 'Striscio interno a volo',
+            description: 'Traguarda il bersaglio dal riferimento 5 sulla corta opposta, come con un compasso. Leggi dove questa retta incontra la corta di partenza e applica il conteggio.',
+            values: [28]
+        },
+        {
+            id: 'middle',
+            name: 'Striscio interno ed esterno in mezzeria',
+            description: 'Con il bersaglio sulla mezzeria, proiettalo parallelamente alle sponde lunghe fino alla corta di partenza. Leggi quel riferimento e mira allo zero B.',
+            values: [18, 27, 34]
+        }
+    ];
+    let technique = techniques[1];
+    let caseIndex = 3;
     let shot = null;
+    let departure = null;
+    let manualRotation = false;
 
     function startY(value) {
         return radius + shortRail * (1 - value / 40);
     }
 
-    function simulate(value) {
+    function targetFor(value) {
+        switch (technique.id) {
+        case 'middle':
+            return { x: tableWidth / 2, y: startY(value) };
+        case 'fly':
+            return { x: radius + longRail * 0.375, y: startY(5 + (value - 5) * 0.375) };
+        case 'rail':
+            if (value > 40) {
+                return { x: tableWidth - radius - longRail * (value - 40) / 80, y: radius };
+            }
+            // In these two cases, departure and target are on the same short rail.
+            return { x: tableWidth - radius - 5, y: startY(value) };
+        default:
+            return { x: tableWidth - radius - 5, y: startY(value) };
+        }
+    }
+
+    function simulate(value, target) {
         const ball = new Ball(tableWidth - radius, startY(value), BALL_DIAMETER, 'white');
         const dx = zeroB.x - ball.x;
         const dy = zeroB.y - ball.y;
@@ -595,162 +562,363 @@ function checkCollision(ball1, ball2) {
         ball.applyForce(practiceSpeed * dx / distance, practiceSpeed * dy / distance);
         const path = [{ x: ball.x, y: ball.y }];
         const bounces = [];
-        for (let step = 0; step < 5000 && bounces.length < 3 && (ball.vx || ball.vy); step++) {
+        const limit = technique.id === 'probe' || technique.id === 'low' ? 4 : 3;
+        const onCloth = technique.id === 'fly' || technique.id === 'middle';
+        let crossing = null;
+        while (bounces.length < limit && path.length < 5000 && (ball.vx || ball.vy)) {
+            const previous = path[path.length - 1];
             const { vx, vy } = ball;
             ball.update(tableWidth, tableHeight, practiceFriction);
+            if (onCloth && bounces.length === 2 && previous.x < target.x && ball.x >= target.x) {
+                const fraction = (target.x - previous.x) / (ball.x - previous.x);
+                crossing = { x: target.x, y: previous.y + (ball.y - previous.y) * fraction };
+                path.push(crossing);
+                break;
+            }
             const point = { x: ball.x, y: ball.y };
             path.push(point);
-            if (vx * ball.vx < 0 || vy * ball.vy < 0) {
-                bounces.push({
-                    ...point,
-                    rail: vx * ball.vx < 0 ? (vx > 0 ? 'destra' : 'sinistra') : (vy > 0 ? 'basso' : 'alto')
-                });
-            }
+            if (vx * ball.vx < 0) bounces.push({ ...point, rail: vx > 0 ? 'destra' : 'sinistra' });
+            if (vy * ball.vy < 0) bounces.push({ ...point, rail: vy > 0 ? 'basso' : 'alto' });
         }
-        return { path, bounces };
+        return { path, bounces, crossing };
+    }
+
+    function canvasPoint(x, y) {
+        return boardPortrait
+            ? { x: margin + tableHeight - y, y: margin + x }
+            : { x: margin + x, y: margin + y };
+    }
+
+    function drawLabel(text, x, y, color, size = 25) {
+        const point = canvasPoint(x, y);
+        ctx.fillStyle = color;
+        ctx.font = '700 ' + size + 'px "DM Sans", sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(text, point.x, point.y);
+    }
+
+    function trace(points, color, weight, dash = []) {
+        ctx.beginPath();
+        for (const { x, y } of points) {
+            const point = canvasPoint(x, y);
+            ctx.lineTo(point.x, point.y);
+        }
+        ctx.lineWidth = weight;
+        ctx.strokeStyle = color;
+        ctx.setLineDash(dash);
+        ctx.stroke();
+        ctx.setLineDash([]);
+    }
+
+    function mark(x, y, size, color, outline = false) {
+        const point = canvasPoint(x, y);
+        ctx.beginPath();
+        ctx.arc(point.x, point.y, size, 0, 2 * Math.PI);
+        if (outline) {
+            ctx.lineWidth = 4;
+            ctx.strokeStyle = color;
+            ctx.stroke();
+        } else {
+            ctx.fillStyle = color;
+            ctx.fill();
+        }
+    }
+
+    function diamond(x, y, color) {
+        const point = canvasPoint(x, y);
+        ctx.save();
+        ctx.translate(point.x, point.y);
+        ctx.rotate(Math.PI / 4);
+        ctx.fillStyle = color;
+        ctx.fillRect(-5, -5, 10, 10);
+        ctx.restore();
     }
 
     function drawTable() {
-        context.clearRect(0, 0, table.width, table.height);
-        context.save();
-        context.translate(leftMargin, topMargin);
-        context.fillStyle = '#80431f';
-        context.fillRect(-15, -15, tableWidth + 30, tableHeight + 30);
-        context.fillStyle = '#198449';
-        context.fillRect(0, 0, tableWidth, tableHeight);
-        context.fillStyle = '#235f50';
-        context.fillRect(tableWidth, 0, 15, tableHeight);
-        context.textBaseline = 'middle';
-        context.font = 'bold 22px Arial';
-        context.textAlign = 'center';
+        const feltWidth = boardPortrait ? tableHeight : tableWidth;
+        const feltHeight = boardPortrait ? tableWidth : tableHeight;
+        table.width = feltWidth + 2 * margin;
+        table.height = feltHeight + 2 * margin;
+        table.classList.toggle('vertical', boardPortrait);
+        byId('start-arrow').textContent = boardPortrait ? '↓' : '→';
+        byId('start-side').textContent = boardPortrait ? 'in basso' : 'a destra';
+
+        ctx.fillStyle = '#704832';
+        ctx.fillRect(margin - 16, margin - 16, feltWidth + 32, feltHeight + 32);
+        ctx.fillStyle = '#245b43';
+        ctx.fillRect(margin, margin, feltWidth, feltHeight);
+        ctx.strokeStyle = '#367a58';
+        ctx.lineWidth = 4;
+        ctx.strokeRect(margin + 3, margin + 3, feltWidth - 6, feltHeight - 6);
+        trace([{ x: tableWidth + 7, y: 0 }, { x: tableWidth + 7, y: tableHeight }], '#477a63', 20);
+        drawLabel(boardPortrait ? 'PARTENZA ↓' : 'PARTENZA →', tableWidth - (boardPortrait ? 44 : 128), tableHeight / 2, mint, 25);
 
         for (let value = 0; value <= 40; value += 10) {
             const y = startY(value);
-            context.fillStyle = value % 20 === 0 ? fullDiamondColor : halfDiamondColor;
-            diamond(-6, y);
-            diamond(tableWidth + 8, y);
-            context.fillText(String(value), tableWidth + 32, y);
+            const color = value % 20 === 0 ? gold : gray;
+            diamond(-7, y, color);
+            diamond(tableWidth + 7, y, color);
+            drawLabel(value, tableWidth + 29, y, color);
         }
         for (let index = 0; index <= 8; index++) {
             const x = tableWidth - radius - longRail * index / 8;
-            context.fillStyle = index % 2 === 0 ? fullDiamondColor : halfDiamondColor;
-            diamond(x, -6);
-            diamond(x, tableHeight + 6);
-            if (index >= 1 && index <= 4) {
-                context.fillText(String(40 + index * 10), x, -25);
+            const color = index % 2 === 0 ? gold : gray;
+            diamond(x, -7, color);
+            diamond(x, tableHeight + 7, color);
+            if (technique.id === 'rail' && index >= 1 && index <= 4) {
+                drawLabel(40 + index * 10, x, -29, color);
             }
         }
 
-        mark(target.x, target.y, 10, '#ffb17a');
-        mark(zeroB.x, zeroB.y, 8, '#b7eee0', '0 B', 34);
-        if (start.value !== '' && start.validity.valid) {
-            mark(tableWidth - radius, startY(start.valueAsNumber), 9, '#fff');
+        const value = technique.values[caseIndex];
+        const target = targetFor(value);
+        if (technique.id === 'middle') {
+            trace([{ x: target.x, y: radius }, { x: target.x, y: tableHeight - radius }], '#78a189', 2, [10, 10]);
+        }
+        if (technique.id === 'fly') {
+            mark(radius, startY(5), 7, gold);
+            drawLabel('5', -29, startY(5), gold);
+        }
+        if (shot && (technique.id === 'middle' || technique.id === 'fly')) {
+            trace([
+                { x: radius, y: startY(technique.id === 'fly' ? 5 : value) },
+                { x: tableWidth - radius, y: startY(value) }
+            ], coral, 3, [12, 9]);
+        }
+
+        mark(zeroB.x, zeroB.y, 9, mint);
+        drawLabel('0 B', zeroB.x, tableHeight + 29, mint);
+        if (departure !== null) {
+            mark(tableWidth - radius, startY(departure), 10, white);
         }
         if (shot) {
-            context.beginPath();
-            for (const point of shot.path) context.lineTo(point.x, point.y);
-            context.lineWidth = 3;
-            context.strokeStyle = '#fff';
-            context.stroke();
+            trace(shot.path, white, 4);
             shot.bounces.forEach((point, index) => {
-                mark(point.x, point.y, 6, '#fff', String(index + 1), point.y < 30 ? 23 : -22);
+                if (technique.id === 'probe' && index === 3) {
+                    mark(point.x, point.y, 8, mint);
+                    return;
+                }
+                mark(point.x, point.y, 7, white);
+                const x = Math.max(26, Math.min(tableWidth - 26, point.x));
+                drawLabel(index + 1, x, point.y < 30 ? point.y + 26 : point.y - 26, white, 23);
             });
+            if (shot.crossing) mark(shot.crossing.x, shot.crossing.y, 7, white);
         }
-        context.restore();
+        if (technique.id !== 'probe' || shot) mark(target.x, target.y, 14, coral, true);
     }
 
-    function diamond(x, y) {
-        context.beginPath();
-        context.moveTo(x, y - 5);
-        context.lineTo(x + 5, y);
-        context.lineTo(x, y + 5);
-        context.lineTo(x - 5, y);
-        context.fill();
-    }
-
-    function mark(x, y, size, color, label, labelOffset) {
-        context.beginPath();
-        context.arc(x, y, size, 0, 2 * Math.PI);
-        context.fillStyle = color;
-        context.fill();
-        if (label) {
-            const labelX = Math.min(tableWidth - 26, Math.max(26, x));
-            context.fillText(label, labelX, y + labelOffset);
-        }
-    }
-
-    function updateSelection() {
-        confirm.disabled = !start.validity.valid;
+    function selectDeparture(value) {
+        departure = value;
+        start.value = value ?? 20;
+        start.classList.toggle('has-choice', value !== null);
+        chosenStart.textContent = value === null ? '—' : format.format(value);
+        start.setAttribute('aria-valuetext', value === null ? 'Nessuna partenza scelta' : format.format(value));
+        confirm.disabled = value === null;
         drawTable();
     }
 
     function reset() {
         shot = null;
         start.disabled = false;
-        form.reset();
         confirm.hidden = false;
         retry.hidden = true;
         result.replaceChildren();
-        updateSelection();
+        selectDeparture(null);
     }
 
-    open.addEventListener('click', () => {
-        freePlay.forEach(element => { element.hidden = true; });
-        exercise.hidden = false;
+    function setCase(index) {
+        caseIndex = index;
+        Array.from(choices.children).forEach((button, i) => button.setAttribute('aria-pressed', i === index));
+        const value = technique.values[index];
+        const prompts = {
+            probe: 'Trova la partenza del tiro di prova.',
+            rail: 'Porta la bianca al bersaglio ' + value + ' passando per lo zero B.',
+            low: 'Scegli da dove tirare per tornare al ' + value + ' sulla corta di partenza.',
+            fly: 'Leggi il bersaglio dal riferimento 5 e scegli la partenza.',
+            middle: 'Proietta il bersaglio in mezzeria e scegli la partenza.'
+        };
+        byId('exercise-prompt').textContent = prompts[technique.id];
         reset();
-        start.focus();
+    }
+
+    const techniqueButtons = techniques.map(item => {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = item.name;
+        button.addEventListener('click', () => setTechnique(item));
+        byId('techniques').append(button);
+        return button;
     });
 
-    close.addEventListener('click', () => {
-        exercise.hidden = true;
-        freePlay.forEach(element => { element.hidden = false; });
-        open.focus();
-    });
+    function setTechnique(item, index = 0) {
+        technique = item;
+        techniqueButtons.forEach((button, i) => button.setAttribute('aria-pressed', techniques[i] === item));
+        byId('zero-title').textContent = item.name;
+        byId('technique-description').textContent = item.description;
+        choices.replaceChildren();
+        if (item.values.length > 1) {
+            item.values.forEach((value, i) => {
+                const button = document.createElement('button');
+                button.type = 'button';
+                button.textContent = item.id === 'rail' ? 'Arrivo ' + value :
+                    item.id === 'low' ? 'Ritorno ' + value : 'Caso ' + (i + 1);
+                button.addEventListener('click', () => setCase(i));
+                choices.append(button);
+            });
+        }
+        setCase(index);
+    }
+
+    function scoreShot(selected) {
+        const value = technique.values[caseIndex];
+        const target = targetFor(value);
+        const divide = technique.id === 'rail' || technique.id === 'fly';
+        const returnShot = technique.id === 'probe' || technique.id === 'low';
+        const expected = technique.id === 'low' ? 30 + (30 - value) * 5 / 7 : divide ? value / 2 : value;
+        shot ??= simulate(selected, target);
+        const count = document.createElement('strong');
+        if (divide) count.textContent = value + ' ÷ 2 = ' + format.format(expected);
+        else if (technique.id === 'probe') count.textContent = 'Tiro di prova · 30 → 30';
+        else if (technique.id === 'low') count.textContent = 'Stima del simulatore · 30 + (30 − ' + value + ') × 5 ÷ 7 ≈ ' + expected;
+        else count.textContent = 'Proiezione in mezzeria · ' + value;
+        const selectedText = 'Hai scelto ' + format.format(selected) + '. ' +
+            (selected === expected ? 'Partenza corretta.' : 'La partenza prevista è ' + format.format(expected) + '.');
+        const last = shot.bounces[shot.bounces.length - 1];
+        const rails = boardPortrait
+            ? { alto: 'lunga destra', basso: 'lunga sinistra', sinistra: 'corta in alto', destra: 'corta in basso' }
+            : { alto: 'lunga superiore', basso: 'lunga inferiore', sinistra: 'corta sinistra', destra: 'corta destra' };
+        let observed;
+        if (shot.crossing) {
+            const distance = Math.abs(shot.crossing.y - target.y) / shortRail;
+            observed = 'Sul panno il tiro passa a ' + format.format(distance * 40) + ' punti dal bersaglio.';
+        } else if (last?.rail === 'destra' && (technique.id === 'rail' || returnShot) && shot.bounces.length >= (returnShot ? 4 : 3)) {
+            const actual = 40 * (1 - (last.y - radius) / shortRail);
+            const deviation = Math.abs(actual - value);
+            observed = (returnShot ? 'Ritorno simulato a ' : 'Arrivo simulato al ') + format.format(actual) +
+                ' · scarto ' + format.format(deviation) + ' punti.';
+        } else if (technique.id === 'rail' && shot.bounces.length === 3 && last.rail === 'alto' && last.x >= tableWidth / 2) {
+            const actual = 40 + 80 * (tableWidth - radius - last.x) / longRail;
+            observed = 'Arrivo simulato al ' + format.format(actual) + ' · scarto ' + format.format(Math.abs(actual - value)) + ' punti.';
+        } else if (shot.bounces.length >= (returnShot ? 4 : 3)) {
+            observed = 'Ultimo rimbalzo sulla ' + rails[last.rail] + '.';
+        } else {
+            observed = 'La boccetta si ferma dopo ' + shot.bounces.length + ' rimbalzi.';
+        }
+        const observedText = document.createElement('p');
+        observedText.textContent = observed;
+        result.replaceChildren(count, selectedText, observedText);
+    }
 
     table.addEventListener('click', event => {
         if (shot) return;
         const bounds = table.getBoundingClientRect();
-        const x = (event.clientX - bounds.left) * table.width / bounds.width - leftMargin;
-        const y = (event.clientY - bounds.top) * table.height / bounds.height - topMargin;
-        if (x < tableWidth - 30 || y < -12 || y > tableHeight + 12) return;
+        const screenX = (event.clientX - bounds.left) * table.width / bounds.width - margin;
+        const screenY = (event.clientY - bounds.top) * table.height / bounds.height - margin;
+        const x = boardPortrait ? screenY : screenX;
+        const y = boardPortrait ? tableHeight - screenX : screenY;
+        if (x < tableWidth - 35 || y < -12 || y > tableHeight + 12) return;
         const value = 40 * (1 - (y - radius) / shortRail);
         const nearestDiamond = 10 * Math.round(value / 10);
         const selected = Math.abs(value - nearestDiamond) < 0.75 ? nearestDiamond : Math.round(value * 2) / 2;
-        start.value = Math.max(0, Math.min(40, selected));
-        updateSelection();
+        selectDeparture(Math.max(0, Math.min(40, selected)));
     });
 
-    start.addEventListener('input', updateSelection);
-    form.addEventListener('submit', event => {
+    start.addEventListener('input', () => selectDeparture(start.valueAsNumber));
+    start.addEventListener('click', () => {
+        if (departure === null) selectDeparture(start.valueAsNumber);
+    });
+
+    byId('zero-form').addEventListener('submit', event => {
         event.preventDefault();
-        if (shot || !start.validity.valid) return;
-        const selected = start.valueAsNumber;
-        shot = simulate(selected);
+        if (shot || departure === null) return;
+        scoreShot(departure);
         drawTable();
         start.disabled = true;
         confirm.hidden = true;
         retry.hidden = false;
-
-        const count = document.createElement('strong');
-        count.textContent = `${arrival} ÷ 2 = ${solution}.`;
-        const lastBounce = shot.bounces[2];
-        let simulatedArrival = 'La boccetta si ferma prima del terzo rimbalzo.';
-        if (lastBounce?.rail === 'alto' && lastBounce.x >= tableWidth / 2) {
-            const value = 40 + 80 * (tableWidth - radius - lastBounce.x) / longRail;
-            const difference = format.format(Math.abs(value - arrival));
-            simulatedArrival = `Arrivo simulato al ${format.format(value)}, a ${difference} punti dal 60.`;
-        } else if (lastBounce) {
-            const rail = { alto: 'lunga superiore, oltre la scala', basso: 'lunga inferiore', sinistra: 'corta sinistra', destra: 'corta destra' };
-            simulatedArrival = `Terzo rimbalzo sulla ${rail[lastBounce.rail]}.`;
-        }
-        result.replaceChildren(count, ` Hai scelto ${format.format(selected)}. ${selected === solution ? 'Conteggio corretto.' : 'La partenza prevista è il 30.'}`, document.createElement('br'), simulatedArrival);
-        retry.focus();
+        retry.focus({ preventScroll: true });
     });
 
     retry.addEventListener('click', () => {
         reset();
-        start.focus();
+        start.focus({ preventScroll: true });
     });
+
+    function switchMode(school) {
+        schoolMode.setAttribute('aria-pressed', school);
+        freeMode.setAttribute('aria-pressed', !school);
+        guide.hidden = !school;
+        exercise.hidden = !school;
+        freePlay.hidden = school;
+        training.classList.toggle('free-mode', !school);
+        byId('workspace-name').textContent = school ? 'Tavolo di esercizio' : 'Tavolo libero';
+        if (!canvas) return;
+        if (school) noLoop();
+        else {
+            resizeFreeTable();
+            loop();
+        }
+    }
+
+    schoolMode.addEventListener('click', () => switchMode(true));
+    freeMode.addEventListener('click', () => switchMode(false));
+    byId('controls').addEventListener('submit', event => {
+        event.preventDefault();
+        updateTable();
+    });
+    byId('showGhost').addEventListener('change', event => {
+        showGhost = event.target.checked;
+    });
+
+    function updateOrientation() {
+        rotate.setAttribute('aria-pressed', boardPortrait);
+        if (shot) scoreShot(departure);
+        drawTable();
+        resizeFreeTable();
+    }
+
+    rotate.addEventListener('click', () => {
+        manualRotation = true;
+        boardPortrait = !boardPortrait;
+        updateOrientation();
+    });
+    mobileWidth.addEventListener('change', event => {
+        if (manualRotation) return;
+        boardPortrait = event.matches;
+        updateOrientation();
+    });
+    addEventListener('resize', resizeFreeTable);
+
+    function setFullscreen(active) {
+        document.body.classList.toggle('stage-focus', active);
+        fullscreen.setAttribute('aria-pressed', active);
+        byId('fullscreen-label').textContent = active ? 'Esci da schermo intero' : 'Schermo intero';
+        resizeFreeTable();
+    }
+
+    fullscreen.addEventListener('click', async () => {
+        if (document.body.classList.contains('stage-focus')) {
+            if (document.fullscreenElement) await document.exitFullscreen();
+            setFullscreen(false);
+            return;
+        }
+        setFullscreen(true);
+        if (document.fullscreenEnabled) {
+            try {
+                await document.documentElement.requestFullscreen();
+            } catch {
+                // Keep the viewport-filling display when native fullscreen is unavailable.
+            }
+        }
+    });
+    document.addEventListener('fullscreenchange', () => setFullscreen(Boolean(document.fullscreenElement)));
+    document.addEventListener('keydown', event => {
+        if (event.key === 'Escape' && !document.fullscreenElement) setFullscreen(false);
+    });
+
+    setTechnique(technique, caseIndex);
+    updateOrientation();
 })();
 
 </script>
