@@ -110,10 +110,74 @@ body {
     margin-top: 10px;
     margin-bottom: 3px;
 }
+
+[hidden] {
+    display: none !important;
+}
+
+.exercise-button {
+    padding: 8px 14px;
+    background: #ecf0f1;
+    color: #233649;
+    border: 0;
+    border-radius: 4px;
+    cursor: pointer;
+    font: inherit;
+}
+
+.exercise-button:disabled {
+    opacity: 0.6;
+    cursor: default;
+}
+
+#open-exercise {
+    margin: 8px 0;
+}
+
+#zero-exercise {
+    box-sizing: border-box;
+    width: min(100%, 1000px);
+    padding: 12px 16px 0;
+}
+
+#zero-exercise h2 {
+    margin: 12px 0 6px;
+    font-size: 1.35rem;
+}
+
+#zero-exercise p {
+    margin: 6px 0;
+}
+
+#zero-table {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+#zero-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+#zero-start {
+    width: 5rem;
+    padding: 7px;
+    font: inherit;
+}
+
+#zero-result {
+    min-height: 3em;
+    margin-top: 12px;
+    line-height: 1.5;
+}
 </style>
 </head>
 <body>
 <h1 id="title">Boccette & Matamà</h1>
+<button type="button" class="exercise-button" id="open-exercise">Esercizio Punto Zero</button>
 <div id="controls">
     <label for="tableWidth">Larghezza (cm):</label>
     <input type="number" id="tableWidth" value="277.0" min="100" max="500" step="0.1">
@@ -135,6 +199,20 @@ body {
     <div id="watermark">Boccette & Matamà</div>
     <div id="message"></div>
 </div>
+
+<section id="zero-exercise" aria-labelledby="zero-title" hidden>
+    <button type="button" class="exercise-button" id="close-exercise">Torna al gioco libero</button>
+    <h2 id="zero-title">Punto Zero · Arrivo al 60</h2>
+    <p id="zero-instructions">Mira allo zero B. Scegli la partenza sulla sponda corta destra, anche fra due diamanti.</p>
+    <canvas id="zero-table" width="1188" height="626" aria-label="Tavolo con scala dei diamanti, bersaglio 60 e punto di mira zero B" aria-describedby="zero-instructions"></canvas>
+    <form id="zero-form">
+        <label for="zero-start">Partenza (0–40)</label>
+        <input type="number" id="zero-start" min="0" max="40" step="0.5" required>
+        <button type="submit" class="exercise-button" id="zero-confirm" disabled>Conferma</button>
+        <button type="button" class="exercise-button" id="zero-retry" hidden>Riprova</button>
+    </form>
+    <div id="zero-result" role="status"></div>
+</section>
 
 <div id="credits">Developed by molder, for boccettari friends, in honor of Nino Agliolo.</div>
 
@@ -334,7 +412,7 @@ class Ball {
         this.mass = 1; // Aggiunto massa
     }
 
-	update() {
+	update(tableWidth = width, tableHeight = height, friction = FRICTION) {
 		// Calcoliamo la nuova posizione
 		let newX = this.x + this.vx;
 		let newY = this.y + this.vy;
@@ -343,16 +421,16 @@ class Ball {
 		if (newX - this.radius < 0) {
 			newX = this.radius;
 			this.vx = Math.abs(this.vx) * RESTITUTION;
-		} else if (newX + this.radius > width) {
-			newX = width - this.radius;
+		} else if (newX + this.radius > tableWidth) {
+			newX = tableWidth - this.radius;
 			this.vx = -Math.abs(this.vx) * RESTITUTION;
 		}
 
 		if (newY - this.radius < 0) {
 			newY = this.radius;
 			this.vy = Math.abs(this.vy) * RESTITUTION;
-		} else if (newY + this.radius > height) {
-			newY = height - this.radius;
+		} else if (newY + this.radius > tableHeight) {
+			newY = tableHeight - this.radius;
 			this.vy = -Math.abs(this.vy) * RESTITUTION;
 		}
 
@@ -363,7 +441,7 @@ class Ball {
 		// Applichiamo l'attrito
 		let speed = Math.sqrt(this.vx * this.vx + this.vy * this.vy);
 		if (speed > 0) {
-			let frictionMagnitude = (1 - FRICTION) * 0.1;
+			let frictionMagnitude = (1 - friction) * 0.1;
 			let frictionX = (this.vx / speed) * frictionMagnitude;
 			let frictionY = (this.vy / speed) * frictionMagnitude;
 			this.vx = Math.sign(this.vx) * Math.max(0, Math.abs(this.vx) - Math.abs(frictionX));
@@ -462,6 +540,206 @@ function checkCollision(ball1, ball2) {
         ball2.y += ny * correction;
     }
 }
+
+(() => {
+    const exercise = document.getElementById('zero-exercise');
+    const table = document.getElementById('zero-table');
+    const context = table.getContext('2d');
+    const form = document.getElementById('zero-form');
+    const start = document.getElementById('zero-start');
+    const confirm = document.getElementById('zero-confirm');
+    const retry = document.getElementById('zero-retry');
+    const result = document.getElementById('zero-result');
+    const open = document.getElementById('open-exercise');
+    const close = document.getElementById('close-exercise');
+    const freePlay = ['open-exercise', 'controls', 'instructions', 'game-container']
+        .map(id => document.getElementById(id));
+    const tableWidth = 1108;
+    const tableHeight = 554;
+    const leftMargin = 36;
+    const topMargin = 36;
+    const radius = BALL_DIAMETER / 2;
+    const longRail = tableWidth - 2 * radius;
+    const shortRail = tableHeight - 2 * radius;
+    const arrival = 60;
+    const solution = arrival / 2;
+    const practiceFriction = 0.965;
+    const practiceSpeed = 12;
+    // At this aim, the practice shot from zero A (30) returns to approximately 30.
+    const zeroB = { x: tableWidth - radius - longRail * 0.70478, y: tableHeight - radius };
+    const target = { x: tableWidth - radius - longRail * (arrival - 40) / 80, y: radius };
+    const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+    let shot = null;
+
+    function startY(value) {
+        return radius + shortRail * (1 - value / 40);
+    }
+
+    function simulate(value) {
+        const ball = new Ball(tableWidth - radius, startY(value), BALL_DIAMETER, 'white');
+        const dx = zeroB.x - ball.x;
+        const dy = zeroB.y - ball.y;
+        const distance = Math.hypot(dx, dy);
+        ball.applyForce(practiceSpeed * dx / distance, practiceSpeed * dy / distance);
+        const path = [{ x: ball.x, y: ball.y }];
+        const bounces = [];
+        for (let step = 0; step < 5000 && bounces.length < 3 && (ball.vx || ball.vy); step++) {
+            const { vx, vy } = ball;
+            ball.update(tableWidth, tableHeight, practiceFriction);
+            const point = { x: ball.x, y: ball.y };
+            path.push(point);
+            if (vx * ball.vx < 0 || vy * ball.vy < 0) {
+                bounces.push({
+                    ...point,
+                    rail: vx * ball.vx < 0 ? (vx > 0 ? 'destra' : 'sinistra') : (vy > 0 ? 'basso' : 'alto')
+                });
+            }
+        }
+        return { path, bounces };
+    }
+
+    function drawTable() {
+        context.clearRect(0, 0, table.width, table.height);
+        context.save();
+        context.translate(leftMargin, topMargin);
+        context.fillStyle = '#80431f';
+        context.fillRect(-15, -15, tableWidth + 30, tableHeight + 30);
+        context.fillStyle = '#198449';
+        context.fillRect(0, 0, tableWidth, tableHeight);
+        context.fillStyle = '#8ed9bb';
+        context.fillRect(tableWidth, 0, 15, tableHeight);
+        context.textBaseline = 'middle';
+        context.font = 'bold 22px Arial';
+        context.textAlign = 'center';
+
+        for (let value = 0; value <= 40; value += 10) {
+            const y = startY(value);
+            context.fillStyle = '#ecf0f1';
+            diamond(-6, y);
+            diamond(tableWidth + 8, y);
+            context.fillText(String(value), tableWidth + 32, y);
+        }
+        for (let index = 0; index <= 8; index++) {
+            const x = tableWidth - radius - longRail * index / 8;
+            context.fillStyle = '#ecf0f1';
+            diamond(x, -6);
+            diamond(x, tableHeight + 6);
+            if (index >= 1 && index <= 4) {
+                context.fillText(String(40 + index * 10), x, -25);
+            }
+        }
+
+        mark(target.x, target.y, 10, '#ffb17a');
+        mark(zeroB.x, zeroB.y, 8, '#b7eee0', '0 B', 34);
+        if (start.value !== '' && start.validity.valid) {
+            mark(tableWidth - radius, startY(start.valueAsNumber), 9, '#fff');
+        }
+        if (shot) {
+            context.beginPath();
+            for (const point of shot.path) context.lineTo(point.x, point.y);
+            context.lineWidth = 3;
+            context.strokeStyle = '#fff';
+            context.stroke();
+            shot.bounces.forEach((point, index) => {
+                mark(point.x, point.y, 6, '#fff', String(index + 1), point.y < 30 ? 23 : -22);
+            });
+        }
+        context.restore();
+    }
+
+    function diamond(x, y) {
+        context.beginPath();
+        context.moveTo(x, y - 5);
+        context.lineTo(x + 5, y);
+        context.lineTo(x, y + 5);
+        context.lineTo(x - 5, y);
+        context.fill();
+    }
+
+    function mark(x, y, size, color, label, labelOffset) {
+        context.beginPath();
+        context.arc(x, y, size, 0, 2 * Math.PI);
+        context.fillStyle = color;
+        context.fill();
+        if (label) {
+            const labelX = Math.min(tableWidth - 26, Math.max(26, x));
+            context.fillText(label, labelX, y + labelOffset);
+        }
+    }
+
+    function updateSelection() {
+        confirm.disabled = !start.validity.valid;
+        drawTable();
+    }
+
+    function reset() {
+        shot = null;
+        start.disabled = false;
+        form.reset();
+        confirm.hidden = false;
+        retry.hidden = true;
+        result.replaceChildren();
+        updateSelection();
+    }
+
+    open.addEventListener('click', () => {
+        freePlay.forEach(element => { element.hidden = true; });
+        exercise.hidden = false;
+        reset();
+        start.focus();
+    });
+
+    close.addEventListener('click', () => {
+        exercise.hidden = true;
+        freePlay.forEach(element => { element.hidden = false; });
+        open.focus();
+    });
+
+    table.addEventListener('click', event => {
+        if (shot) return;
+        const bounds = table.getBoundingClientRect();
+        const x = (event.clientX - bounds.left) * table.width / bounds.width - leftMargin;
+        const y = (event.clientY - bounds.top) * table.height / bounds.height - topMargin;
+        if (x < tableWidth - 30 || y < -12 || y > tableHeight + 12) return;
+        const value = 40 * (1 - (y - radius) / shortRail);
+        const nearestDiamond = 10 * Math.round(value / 10);
+        const selected = Math.abs(value - nearestDiamond) < 0.75 ? nearestDiamond : Math.round(value * 2) / 2;
+        start.value = Math.max(0, Math.min(40, selected));
+        updateSelection();
+    });
+
+    start.addEventListener('input', updateSelection);
+    form.addEventListener('submit', event => {
+        event.preventDefault();
+        if (shot || !start.validity.valid) return;
+        const selected = start.valueAsNumber;
+        shot = simulate(selected);
+        drawTable();
+        start.disabled = true;
+        confirm.hidden = true;
+        retry.hidden = false;
+
+        const count = document.createElement('strong');
+        count.textContent = `${arrival} ÷ 2 = ${solution}.`;
+        const lastBounce = shot.bounces[2];
+        let simulatedArrival = 'La boccetta si ferma prima del terzo rimbalzo.';
+        if (lastBounce?.rail === 'alto' && lastBounce.x >= tableWidth / 2) {
+            const value = 40 + 80 * (tableWidth - radius - lastBounce.x) / longRail;
+            const difference = format.format(Math.abs(value - arrival));
+            simulatedArrival = `Arrivo simulato al ${format.format(value)}, a ${difference} punti dal 60.`;
+        } else if (lastBounce) {
+            const rail = { alto: 'lunga superiore, oltre la scala', basso: 'lunga inferiore', sinistra: 'corta sinistra', destra: 'corta destra' };
+            simulatedArrival = `Terzo rimbalzo sulla ${rail[lastBounce.rail]}.`;
+        }
+        result.replaceChildren(count, ` Hai scelto ${format.format(selected)}. ${selected === solution ? 'Conteggio corretto.' : 'La partenza prevista è il 30.'}`, document.createElement('br'), simulatedArrival);
+        retry.focus();
+    });
+
+    retry.addEventListener('click', () => {
+        reset();
+        start.focus();
+    });
+})();
 
 </script>
 </body>
