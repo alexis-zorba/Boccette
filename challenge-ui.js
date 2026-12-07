@@ -3,7 +3,7 @@
 function createBoccetteChallenge(engine, portrait) {
     const $ = id => document.getElementById(id);
     const table = $('challenge-table');
-    const ctx = table.getContext('2d');
+    const view = new TrainingTableView(table, portrait);
     const controls = [$('match-position'), $('match-angle'), $('match-power'), $('match-long')];
     const [position, angle, power] = controls;
     const inputs = [...$('ai-settings').querySelectorAll('input[data-level]')];
@@ -11,7 +11,6 @@ function createBoccetteChallenge(engine, portrait) {
     const edit = $('board-editor');
     const states = new Map();
     const { width, height, radius, pins, other } = engine;
-    const margin = 31;
     const palette = { white: '#fff3d4', red: '#ef796f', jack: getComputedStyle(table).getPropertyValue('--pallino').trim() };
     const storageKey = 'boccette-ai-ranges-v2';
     const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
@@ -70,14 +69,14 @@ function createBoccetteChallenge(engine, portrait) {
             place: null, inputs: [...startInputs], note: '', outcome: null };
     }
 
-    function startHand(state) {
+    function startHand(state, openingTeam = state.round % 2 ? 'white' : 'red') {
         const jack = { team: 'jack', x: 320 + Math.random() * 155, y: 95 + Math.random() * (height - 190) };
-        Object.assign(state, { objects: [jack], remaining: { white: 4, red: 4 }, team: state.round % 2 ? 'white' : 'red',
+        Object.assign(state, { objects: [jack], remaining: { white: 4, red: 4 }, team: openingTeam,
             inputs: [...startInputs], note: '', ended: false, outcome: null });
     }
 
     function freshMatch(mode) {
-        const state = { mode, round: 1, goal: +$('match-goal').value, points: { white: 0, red: 0 } };
+        const state = { mode, round: 1, goal: +$('match-goal').value, turns:$('match-turns').value, points: { white: 0, red: 0 } };
         startHand(state);
         return state;
     }
@@ -87,7 +86,7 @@ function createBoccetteChallenge(engine, portrait) {
         search = null;
         active = state;
         states.set(state.mode, state);
-        if (state.goal) $('match-goal').value = state.goal;
+        if (state.goal) { $('match-goal').value = state.goal; $('match-turns').value = state.turns; }
         refresh();
         scheduleOpponent();
     }
@@ -209,7 +208,8 @@ function createBoccetteChallenge(engine, portrait) {
             $('stock-white').textContent = active.remaining.white + ' boccette';
             $('stock-red').textContent = active.remaining.red + ' boccette';
         }
-        let label = portrait() ? 'Partenza in basso.' : 'Partenza a destra.';
+        let label = trainingCamera.mode === 'orbit' && trainingCamera.angle ? 'Partenza dalla corta evidenziata.' :
+            trainingCamera.mode !== 'top' || portrait() ? 'Partenza in basso.' : 'Partenza a destra.';
         if (active.animation) label = practice ? 'Tiro in corso.' : name(active.animation.team) + ' tira.';
         else if (search) label = 'Cerco un tiro che realizzi l’obiettivo…';
         else if (active.place) label = active.place === 'target' ? 'Tocca la nuova posizione del bersaglio.' :
@@ -226,85 +226,18 @@ function createBoccetteChallenge(engine, portrait) {
         draw(active.animation?.frame);
     }
 
-    function boardPoint(x, y) {
-        return portrait() ? [margin + height - y, margin + x] : [margin + x, margin + y];
-    }
-
-    function line(points, color, weight, dashed = false) {
-        ctx.beginPath();
-        for (const point of points) ctx.lineTo(...boardPoint(point.x, point.y));
-        ctx.strokeStyle = color;
-        ctx.lineWidth = weight;
-        if (dashed) ctx.setLineDash([12, 10]);
-        ctx.stroke();
-        ctx.setLineDash([]);
-    }
-
-    function circle(x, y, size, color, outlined = false) {
-        ctx.beginPath();
-        ctx.arc(...boardPoint(x, y), size, 0, Math.PI * 2);
-        if (outlined) {
-            ctx.strokeStyle = color;
-            ctx.lineWidth = 3;
-            ctx.stroke();
-        } else {
-            ctx.fillStyle = color;
-            ctx.fill();
-        }
-    }
-
-    function diamond(x, y, intermediate) {
-        ctx.save();
-        ctx.translate(...boardPoint(x, y));
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = intermediate ? '#acb6bd' : '#ebbf69';
-        ctx.fillRect(-5, -5, 10, 10);
-        ctx.restore();
-    }
-
+    const circle = (...args) => view.disc(...args);
+    const line = (points,color,weight,dashed) => view.line(points,color,weight,dashed ? [12,10] : []);
     function draw(frame) {
         if (!visible || !active) return;
-        const w = portrait() ? height : width;
-        const h = portrait() ? width : height;
-        if (table.width !== w + 2 * margin || table.height !== h + 2 * margin) {
-            table.width = w + 2 * margin;
-            table.height = h + 2 * margin;
-        }
-        table.classList.toggle('vertical', portrait());
-        ctx.clearRect(0, 0, table.width, table.height);
-        ctx.fillStyle = '#704832';
-        ctx.fillRect(margin - 16, margin - 16, w + 32, h + 32);
-        ctx.fillStyle = '#245b43';
-        ctx.fillRect(margin, margin, w, h);
-        line([{ x: width + 7, y: 0 }, { x: width + 7, y: height }], '#477a63', 15);
-        for (let i = 0; i <= 8; i++) {
-            const x = radius + (width - 2 * radius) * i / 8;
-            diamond(x, -6, i % 2);
-            diamond(x, height + 6, i % 2);
-        }
-        ctx.font = '700 19px sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        for (let i = 0; i <= 4; i++) {
-            const y = engine.departureY(i * 10);
-            diamond(-6, y, i % 2);
-            diamond(width + 6, y, i % 2);
-            ctx.fillStyle = i % 2 ? '#acb6bd' : '#ebbf69';
-            ctx.fillText(i * 10, ...boardPoint(width + 21, y));
-        }
-        line([{ x: width / 2, y: 0 }, { x: width / 2, y: height }], '#74a18a', 1.5, true);
-        for (let value = 40; value <= 80; value += 10) {
-            const x = engine.departureX(value);
-            ctx.fillStyle = value % 20 ? '#acb6bd' : '#ebbf69';
-            ctx.fillText(value, ...boardPoint(x, -21));
-        }
+        view.board(width,height,radius);
         const replay = active.mode === 'practice' && !active.animation ? active.outcome : null;
         if (replay && active.replay < replay.frames.length - 1) {
             frame = replay.frames[active.replay];
         }
         const fallen = frame?.fallen ?? replay?.frames.at(-1)?.fallen ?? [];
         pins.forEach((pin, i) => {
-            if (!fallen.includes(i)) circle(pin.x, pin.y, 3.5, i === 0 ? '#ff8b79' : '#efe3bf');
+            if (!fallen.includes(i)) view.pin(pin, i === 0 ? '#ff8b79' : '#efe3bf');
         });
         const target = active.mode === 'practice' ? targetIndex() : -1;
         if (replay && !frame) {
@@ -314,14 +247,12 @@ function createBoccetteChallenge(engine, portrait) {
             }
             relevantBounces(replay).forEach((hit, i) => {
                 circle(hit.x, hit.y, 12, '#17251b');
-                ctx.fillStyle = '#ffdc93';
-                ctx.font = 'bold 19px sans-serif';
-                ctx.fillText(i + 1, ...boardPoint(hit.x, hit.y));
+                view.label(i+1,hit.x,hit.y,'#ffdc93',19);
             });
         }
         const shown = frame?.objects ?? replay?.objects ?? active.objects;
         for (const [i, ball] of shown.entries()) {
-            circle(ball.x, ball.y, engine.diameterFor(ball) / 2, palette[ball.team]);
+            view.ball(ball.x, ball.y, engine.diameterFor(ball) / 2, palette[ball.team]);
             if (i === target && goal() === 'pins') circle(ball.x, ball.y, radius + 8, '#b8f1d0', true);
         }
         if (canPlay() && !replay) {
@@ -370,6 +301,8 @@ function createBoccetteChallenge(engine, portrait) {
 
     function finishShot() {
         const { outcome, team, error, range } = active.animation;
+        const before = active.points;
+        let summary;
         active.animation = null;
         active.outcome = outcome;
         if (active.mode === 'practice') {
@@ -380,7 +313,11 @@ function createBoccetteChallenge(engine, portrait) {
             $('replay-rail').hidden = outcome.moments.rail === undefined;
             $('replay-contact').hidden = outcome.moments.contact === undefined;
             active.note = outcomeText(outcome);
+            const achieved = engine.practiceResult(outcome, goal(), targetIndex()).achieved;
+            summary = {label:scenarios[active.index].name,title:outcome.foul ? 'Boccetta bruciata!' : achieved ? 'Obiettivo raggiunto!' : 'Riprova il tiro',
+                detail:active.note,button:'Guarda il replay'};
         } else {
+            const previouslyAtPoint = engine.measure(active.objects)[team] > 0;
             active.objects = outcome.objects;
             active.remaining[team]--;
             const last = !active.remaining.white && !active.remaining.red;
@@ -392,10 +329,30 @@ function createBoccetteChallenge(engine, portrait) {
             active.ended = last || Boolean(active.winner);
             if (result.approach) active.note += ' Accosto: ' + result.approach.white + '–' + result.approach.red + '.';
             if (active.winner) active.note += ' Vince ' + name(active.winner) + '.';
-            if (!active.ended) active.team = engine.nextTeam(active.objects, active.remaining, team, outcome.foul);
+            if (!active.ended) active.team = engine.nextTeam(active.objects, active.remaining, team, outcome.foul, active.turns);
+            const lead = active.points.white-active.points.red;
+            const gain = {white:active.points.white-before.white, red:active.points.red-before.red};
+            const ownPins = outcome.pinHits.filter(hit => hit.owner === team).map(hit => hit.pin);
+            const row = ownPins.length === 3 && ownPins.includes(0) && [[1,2],[3,4]].some(pair => pair.every(pin => ownPins.includes(pin)));
+            let title = 'Tiro concluso';
+            if (active.winner) title = 'Vince ' + name(active.winner) + '!';
+            else if ((before.white-before.red)*lead < 0) title = 'C’è il sorpasso!';
+            else if (outcome.foul) title = 'Boccetta bruciata!';
+            else if (row) title = 'Filotto!';
+            else if (outcome.points[team] >= 5) title = 'Gran colpo!';
+            else if (outcome.points[engine.other(team)]) title = 'Punti bevuti!';
+            else if (result.approach) title = 'Mano conclusa!';
+            else if (!previouslyAtPoint && engine.measure(active.objects)[team] > 0) {
+                title = 'Prende punto!';
+                active.note += ' ' + name(team) + ' è più vicino al pallino. L’accosto si assegna a fine mano.';
+            }
+            summary = {label:'Mano ' + active.round + ' · Tiro di ' + name(team),title,detail:active.note,points:gain,total:active.points,red:name('red'),
+                button:active.winner ? 'Rivedi il tavolo' : last ? 'Prossima mano' : 'Tocca a ' + name(active.team),
+                resume:() => { if (!visible) return; if (last && !active.winner) $('next-hand').click(); else scheduleOpponent(); }};
+
         }
         refresh();
-        scheduleOpponent();
+        if (visible) showTrainingResult(summary);
     }
 
     function shoot(action, team, error = null, range = null) {
@@ -423,7 +380,7 @@ function createBoccetteChallenge(engine, portrait) {
     function scheduleOpponent() {
         clearTimeout(pending);
         if (!visible || !aiTurn() || active.animation) return;
-        const search = engine.matchPlan(active.objects, 'red', active.remaining, active.points, active.goal);
+        const search = engine.matchPlan(active.objects, 'red', active.remaining, active.points, active.goal, active.turns);
         function chooseShot() {
             const until = performance.now() + 14;
             let step;
@@ -467,12 +424,7 @@ function createBoccetteChallenge(engine, portrait) {
         refresh();
     }
 
-    function pointOf(event) {
-        const box = table.getBoundingClientRect();
-        const x = (event.clientX - box.left) * table.width / box.width - margin;
-        const y = (event.clientY - box.top) * table.height / box.height - margin;
-        return portrait() ? { x: y, y: height - x } : { x, y };
-    }
+    const pointOf = event => view.pick(event);
     const cancelAim = bindRailAim(table, {
         width, height, pointOf, available: () => visible && canPlay(),
         onHalf: true,
@@ -622,6 +574,9 @@ function createBoccetteChallenge(engine, portrait) {
         refresh();
     });
     $('new-match').addEventListener('click', () => setActive(freshMatch(active.mode)));
+    $('match-turns').addEventListener('change', () => {
+        if (!active.animation && active.round === 1 && active.remaining.white === 4 && active.remaining.red === 4) active.turns = $('match-turns').value;
+    });
     $('match-goal').addEventListener('change', () => {
         if (!active.animation && active.round === 1 && active.remaining.white === 4 && active.remaining.red === 4) {
             active.goal = +$('match-goal').value;
@@ -630,7 +585,7 @@ function createBoccetteChallenge(engine, portrait) {
     });
     $('next-hand').addEventListener('click', () => {
         active.round++;
-        startHand(active);
+        startHand(active, active.turns === 'alternate' ? engine.other(active.team) : undefined);
         refresh();
         scheduleOpponent();
     });

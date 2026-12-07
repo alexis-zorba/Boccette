@@ -170,8 +170,9 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
             : { red: scores[Math.min(4, red.filter(gap => gap + 0.01 < bestWhite).length)], white: 0 };
     }
 
-    function nextTeam(objects, remaining, justPlayed, foul = false) {
+    function nextTeam(objects, remaining, justPlayed, foul = false, turns = 'distance') {
         if (!remaining[justPlayed]) return remaining[other(justPlayed)] ? other(justPlayed) : null;
+        if (turns === 'alternate' && remaining[other(justPlayed)]) return other(justPlayed);
         if (foul) return justPlayed;
         if (!remaining[other(justPlayed)]) return justPlayed;
         if (!objects.some(item => item.team === other(justPlayed))) return other(justPlayed);
@@ -270,7 +271,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         return { points, approach, winner };
     }
 
-    function* matchPlan(objects, team, remaining, before = { white: 0, red: 0 }, goal = Infinity) {
+    function* matchPlan(objects, team, remaining, before = { white: 0, red: 0 }, goal = Infinity, turns = 'distance') {
         const stock = { ...remaining, [team]: remaining[team] - 1 };
         const left = stock.white + stock.red;
         const attacks = [], approaches = [];
@@ -290,7 +291,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
 
         let selected = best, bestValue = -Infinity;
         for (const choice of [...attacks, ...approaches]) {
-            const next = nextTeam(choice.trial.objects, stock, team);
+            const next = nextTeam(choice.trial.objects, stock, team, false, turns);
             let bestReply = -Infinity;
             for (const { trial } of matchTrials(choice.trial.objects, next, true)) {
                 if (trial.foul) { yield; continue; }

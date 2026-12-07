@@ -45,7 +45,7 @@
                 <p id="technique-description"></p>
             </div>
             <div class="table-panel">
-                <canvas id="zero-table" aria-label="Tavolo con sponda di partenza, bersaglio e punto di mira" aria-describedby="zero-instructions"></canvas>
+                <div class="table-stage"><canvas id="zero-table" aria-label="Tavolo con sponda di partenza, bersaglio e punto di mira" aria-describedby="zero-instructions"></canvas></div>
                 <div id="zero-instructions" class="table-instructions">
                     <span class="start-tag"><span aria-hidden="true" id="start-arrow">→</span> Partenza <span id="start-side"></span></span>
                     <span id="exercise-prompt"></span>
@@ -80,12 +80,7 @@
 
             </div>
             <div class="table-panel free-panel">
-                <div id="free-viewport">
-                    <div id="game-container">
-                        <div id="pool-table"><canvas id="free-table" aria-label="Tavolo libero. Trascina un pezzo per spostarlo."></canvas></div>
-                        <div id="watermark" aria-hidden="true">Boccette &amp; Matamà</div>
-                    </div>
-                </div>
+                <div class="table-stage"><canvas id="free-table" aria-label="Tavolo libero. Trascina un pezzo per spostarlo."></canvas></div>
                 <div class="free-toolbar">
                   <div class="free-rack" role="group" aria-label="Pezzi da trascinare sul tavolo">
                     <button type="button" data-free-piece="white">+ Bianca</button>
@@ -146,7 +141,7 @@
                     <div class="match-score"><span id="opponent-label">Rosso</span><strong id="score-red">0</strong><small id="stock-red"></small></div>
                     <span id="score-goal"></span>
                 </div>
-                <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
+                <div class="table-stage"><canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas></div>
                 <p id="challenge-status" class="table-instructions" role="status"></p>
 
                 <div class="challenge-controls" role="group" aria-label="Partenza e tiro">
@@ -198,7 +193,8 @@
 
             <div class="match-bar" id="match-bar" hidden>
                 <div class="match-options">
-                    <label>Traguardo nuova sfida <select id="match-goal"><option>11</option><option>21</option><option>31</option><option>41</option><option selected>51</option></select></label>
+                    <label>Traguardo nuova sfida <select id="match-goal"><option>11</option><option>21</option><option>31</option><option>41</option><option selected>51</option><option>101</option></select></label>
+                    <label>Turno nuova sfida <select id="match-turns"><option value="alternate">Un tiro a testa</option><option value="distance">Chi è più lontano</option></select></label>
                     <label id="level-control">Livello <select id="ai-level">
                         <option value="principiante">Principiante</option>
                         <option value="amatore" selected>Amatore</option>
@@ -219,7 +215,7 @@
             <details id="match-rules" class="game-settings" hidden>
                 <summary>Regole della sfida digitale</summary>
                 <p>Se la prima cosa che tocchi è una sponda lunga, mira dalla mezzeria in avanti. <a href="regolamento.html#mezzeria" target="_blank" rel="noopener">Leggi la regola e le fonti</a>.</p>
-                <p>Quattro boccette a testa sul tavolo senza buche. Gioca chi è più lontano dal pallino, finché ha boccette.</p>
+                <p>Quattro boccette a testa sul tavolo senza buche. Con «Un tiro a testa» i colori si alternano. Con «Chi è più lontano» tira chi deve avvicinarsi al pallino finché ha boccette.</p>
                 <p>A fine mano conta le tue boccette più vicine al pallino della migliore avversaria. Una vale 2 punti, due valgono 3, tre valgono 5 e quattro valgono 8. Se le due migliori sono equidistanti, nessuno segna l’accosto. <a href="regolamento.html#accosto" target="_blank" rel="noopener">Tabella e fonti dell’accosto</a></p>
                 <p>Se bocci direttamente una biglia che tocca la mezzeria o è nella tua metà, la tua boccetta è bruciata. Le altre tornano al loro posto e i punti di birillo vanno all’avversario.</p>
                 <p>Nella sfida digitale il castello usa un conteggio semplificato. Ogni bianco vale 2 punti, il rosso vale 4 o 5 se cade da solo. I birilli abbattuti da una tua boccetta danno punti all’avversario. Il gioco piazza il pallino a inizio mano.</p>
@@ -228,7 +224,14 @@
         <div class="workspace-bar">
             <span class="workspace-name" id="workspace-name">Tavolo di esercizio</span>
             <div class="view-actions" role="group" aria-label="Vista del tavolo">
-                <button type="button" id="rotate-table"><span aria-hidden="true">↻</span> Ruota tavolo</button>
+                <div class="camera-options" role="group" aria-label="Inquadratura">
+                    <button type="button" data-camera="top" aria-pressed="false">Alto</button>
+                    <button type="button" data-camera="orbit" aria-pressed="false">3D</button>
+                    <button type="button" data-camera="front" aria-pressed="true">Frontale</button>
+                </div>
+                <label id="orbit-control" hidden>Ruota 3D <input id="orbit-angle" type="range" min="-180" max="180" value="0"><output id="orbit-value">0°</output></label>
+                <label title="Scala Nino di cinque in cinque"><input id="show-ruler" type="checkbox"> Righello</label>
+                <button hidden type="button" id="rotate-table"><span aria-hidden="true">↻</span> Ruota tavolo</button>
                 <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> <span id="fullscreen-label">Schermo intero</span></button>
             </div>
         </div>
@@ -236,6 +239,14 @@
 </main>
 <footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
+<dialog id="shot-dialog" aria-labelledby="shot-title" aria-describedby="shot-detail">
+    <p id="shot-caption"></p><h2 id="shot-title"></h2><p id="shot-detail"></p>
+    <table id="shot-points" aria-label="Punti del tiro"><thead><tr><td></td><th scope="col">Bianco</th><th scope="col" id="shot-red-label"></th></tr></thead>
+    <tbody><tr><th scope="row">Tiro</th><td id="shot-white-gain"></td><td id="shot-red-gain"></td></tr>
+    <tr id="shot-total"><th scope="row">Totale</th><td id="shot-white-total"></td><td id="shot-red-total"></td></tr></tbody></table>
+    <form method="dialog"><button class="primary-button" id="shot-continue" autofocus>Rivedi il tavolo</button></form>
+</dialog>
+<script src="training-view.js"></script>
 <script src="free-play.js"></script>
 <dialog id="technique-dialog" aria-labelledby="guide-title">
     <form method="dialog" class="guide-heading"><h2 id="guide-title"></h2><button autofocus>Chiudi</button></form>
@@ -362,7 +373,7 @@ function checkCollision(ball1, ball2) {
     const exercise = byId('zero-exercise');
     const freePlay = byId('free-play');
     const table = byId('zero-table');
-    const ctx = table.getContext('2d');
+    const view = new TrainingTableView(table, () => boardPortrait);
     const start = byId('zero-start');
     const zeroAngle = byId('zero-angle'), zeroPower = byId('zero-power');
     let calibrated = true;
@@ -384,13 +395,11 @@ function checkCollision(ball1, ball2) {
     const tableStyle = getComputedStyle(table);
     const gold = tableStyle.getPropertyValue('--diamond-full').trim();
     const jackColor = tableStyle.getPropertyValue('--pallino').trim();
-    const gray = tableStyle.getPropertyValue('--diamond-half').trim();
     const mint = tableStyle.getPropertyValue('--mint').trim();
     const coral = '#ffac87';
     const white = '#fff8e9';
     const tableWidth = 1108;
     const tableHeight = 554;
-    const margin = 47;
     const radius = BALL_DIAMETER / 2;
     const longRail = tableWidth - 2 * radius;
     const shortRail = tableHeight - 2 * radius;
@@ -488,94 +497,16 @@ function checkCollision(ball1, ball2) {
         return { path, bounces, crossing };
     }
 
-    function canvasPoint(x, y) {
-        return boardPortrait
-            ? { x: margin + tableHeight - y, y: margin + x }
-            : { x: margin + x, y: margin + y };
-    }
-
-    function drawLabel(text, x, y, color, size = 25) {
-        const point = canvasPoint(x, y);
-        ctx.fillStyle = color;
-        ctx.font = '700 ' + size + 'px "DM Sans", sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.fillText(text, point.x, point.y);
-    }
-
-    function trace(points, color, weight, dash = []) {
-        ctx.beginPath();
-        for (const { x, y } of points) {
-            const point = canvasPoint(x, y);
-            ctx.lineTo(point.x, point.y);
-        }
-        ctx.lineWidth = weight;
-        ctx.strokeStyle = color;
-        ctx.setLineDash(dash);
-        ctx.stroke();
-        ctx.setLineDash([]);
-    }
-
-    function mark(x, y, size, color, outline = false) {
-        const point = canvasPoint(x, y);
-        ctx.beginPath();
-        ctx.arc(point.x, point.y, size, 0, 2 * Math.PI);
-        if (outline) {
-            ctx.lineWidth = 4;
-            ctx.strokeStyle = color;
-            ctx.stroke();
-        } else {
-            ctx.fillStyle = color;
-            ctx.fill();
-        }
-    }
-
-    function diamond(x, y, color) {
-        const point = canvasPoint(x, y);
-        ctx.save();
-        ctx.translate(point.x, point.y);
-        ctx.rotate(Math.PI / 4);
-        ctx.fillStyle = color;
-        ctx.fillRect(-5, -5, 10, 10);
-        ctx.restore();
-    }
+    const drawLabel = (...args) => view.label(...args);
+    const trace = (...args) => view.line(...args);
+    const mark = (...args) => view.disc(...args);
 
     function drawTable() {
-        const feltWidth = boardPortrait ? tableHeight : tableWidth;
-        const feltHeight = boardPortrait ? tableWidth : tableHeight;
-        table.width = feltWidth + 2 * margin;
-        table.height = feltHeight + 2 * margin;
-        table.classList.toggle('vertical', boardPortrait);
-        byId('start-arrow').textContent = boardPortrait ? '↓' : '→';
-        byId('start-side').textContent = boardPortrait ? 'in basso' : 'a destra';
-
-        ctx.fillStyle = '#704832';
-        ctx.fillRect(margin - 16, margin - 16, feltWidth + 32, feltHeight + 32);
-        ctx.fillStyle = '#245b43';
-        ctx.fillRect(margin, margin, feltWidth, feltHeight);
-        ctx.strokeStyle = '#367a58';
-        ctx.lineWidth = 4;
-        ctx.strokeRect(margin + 3, margin + 3, feltWidth - 6, feltHeight - 6);
-        trace([{ x: tableWidth + 7, y: 0 }, { x: tableWidth + 7, y: tableHeight }], '#477a63', 20);
-        drawLabel(boardPortrait ? 'PARTENZA ↓' : 'PARTENZA →', tableWidth - (boardPortrait ? 44 : 128), tableHeight / 2, mint, 25);
-
-        for (let value = 0; value <= 40; value += 10) {
-            const y = startY(value);
-            const color = value % 20 === 0 ? gold : gray;
-            diamond(-7, y, color);
-            diamond(tableWidth + 7, y, color);
-            drawLabel(value, tableWidth + 29, y, color);
-        }
-        for (let index = 0; index <= 8; index++) {
-            const x = tableWidth - radius - longRail * index / 8;
-            const color = index % 2 === 0 ? gold : gray;
-            diamond(x, -7, color);
-            diamond(x, tableHeight + 7, color);
-            if (technique.id === 'rail' && index >= 1 && index <= 4) {
-                drawLabel(40 + index * 10, x, -29, color);
-            }
-        }
-
+        view.board(tableWidth,tableHeight,radius);
+        const side = trainingCamera.mode === 'orbit' && trainingCamera.angle !== 0 ? 'sulla corta evidenziata' :
+            trainingCamera.mode !== 'top' || boardPortrait ? 'in basso' : 'a destra';
+        byId('start-arrow').textContent = side === 'in basso' ? '↓' : side === 'a destra' ? '→' : '◆';
+        byId('start-side').textContent = side;
         const value = technique.values[caseIndex];
         const target = targetFor(value);
         if (technique.id === 'middle') {
@@ -601,7 +532,7 @@ function checkCollision(ball1, ball2) {
         mark(zeroB.x, zeroB.y, 9, mint);
         drawLabel('0 B', zeroB.x, tableHeight + 29, mint);
         if (departure !== null) {
-            mark(tableWidth - radius, startY(departure), radius, white);
+            view.ball(tableWidth - radius, startY(departure), radius, white);
         }
         if (shot) {
             trace(shot.path, white, 4);
@@ -617,7 +548,7 @@ function checkCollision(ball1, ball2) {
             if (shot.crossing) mark(shot.crossing.x, shot.crossing.y, 7, white);
         }
         if (technique.id === 'middle' || technique.id === 'fly') {
-            mark(target.x, target.y, engine.diameterFor({ team: 'jack' }) / 2, jackColor);
+            view.ball(target.x, target.y, engine.diameterFor({ team: 'jack' }) / 2, jackColor);
         } else if (technique.id !== 'probe' || shot) {
             mark(target.x, target.y, 14, coral, true);
         }
@@ -726,9 +657,7 @@ function checkCollision(ball1, ball2) {
         const selectedText = 'Hai scelto ' + format.format(selected) + '. ' +
             (selected === expected ? 'Partenza corretta.' : 'La partenza prevista è ' + format.format(expected) + '.');
         const last = shot.bounces[shot.bounces.length - 1];
-        const rails = boardPortrait
-            ? { alto: 'lunga destra', basso: 'lunga sinistra', sinistra: 'corta in alto', destra: 'corta in basso' }
-            : { alto: 'lunga superiore', basso: 'lunga inferiore', sinistra: 'corta sinistra', destra: 'corta destra' };
+        const rails = { alto: 'lunga destra guardando dalla partenza', basso: 'lunga sinistra guardando dalla partenza', sinistra: 'corta opposta', destra: 'corta di partenza' };
         let observed;
         if (shot.crossing) {
             const distance = Math.abs(shot.crossing.y - target.y) / shortRail;
@@ -753,12 +682,7 @@ function checkCollision(ball1, ball2) {
 
     const cancelSchoolAim = bindRailAim(table, {
         width: tableWidth, height: tableHeight, available: () => !exercise.hidden && !shot,
-        pointOf(event) {
-            const bounds = table.getBoundingClientRect();
-            const x = (event.clientX - bounds.left) * table.width / bounds.width - margin;
-            const y = (event.clientY - bounds.top) * table.height / bounds.height - margin;
-            return boardPortrait ? {x: y, y: tableHeight - x} : {x, y};
-        },
+        pointOf: event => view.pick(event),
         pickStart(y) {
             const value = engine.departureValue(y);
             const nearest = 10 * Math.round(value / 10);
@@ -788,7 +712,8 @@ function checkCollision(ball1, ball2) {
         start.disabled = zeroAngle.disabled = zeroPower.disabled = true;
         confirm.hidden = true;
         retry.hidden = false;
-        retry.focus({ preventScroll: true });
+        showTrainingResult({label:technique.name,title:result.querySelector('strong').textContent,
+            detail:[...result.childNodes].slice(1).map(node => node.textContent).join(' '),button:'Guarda la traiettoria'});
     });
 
     retry.addEventListener('click', () => {
@@ -815,6 +740,8 @@ function checkCollision(ball1, ball2) {
         training.classList.toggle('free-mode', !school);
         byId('workspace-name').textContent = { school: 'Tavolo di esercizio', practice: 'Sponde e accosto',
             free: 'Tavolo libero', local: 'Due giocatori', ai: 'Giocatore contro AI' }[mode];
+        const panel = document.querySelector('.board-content:not([hidden]) .table-panel');
+        panel.querySelector('.table-help').before(document.querySelector('.workspace-bar'));
         if (challengeMode) challenge.open(mode);
         freeTable.setVisible(free);
     }
@@ -835,6 +762,32 @@ function checkCollision(ball1, ball2) {
         challenge.refresh();
     }
 
+    const ruler = byId('show-ruler');
+    try { ruler.checked = localStorage.getItem('training-ruler') === 'on'; } catch {}
+    trainingCamera.ruler = ruler.checked;
+    ruler.addEventListener('change', () => {
+        trainingCamera.ruler = ruler.checked;
+        try { localStorage.setItem('training-ruler', ruler.checked ? 'on' : 'off'); } catch {}
+        updateOrientation();
+    });
+    const cameras = [...document.querySelectorAll('[data-camera]')];
+    for (const button of cameras) button.addEventListener('click', () => {
+        if (trainingCamera.mode === button.dataset.camera) return;
+        trainingCamera.mode = button.dataset.camera;
+        document.body.classList.toggle('orbit-view', trainingCamera.mode === 'orbit');
+        trainingCamera.angle = 0;
+        byId('orbit-angle').value = 0;
+        byId('orbit-value').value = '0°';
+        rotate.hidden = trainingCamera.mode !== 'top';
+        byId('orbit-control').hidden = trainingCamera.mode !== 'orbit';
+        cameras.forEach(item => item.setAttribute('aria-pressed', item === button));
+        updateOrientation();
+    });
+    byId('orbit-angle').addEventListener('input', event => {
+        trainingCamera.angle = event.target.valueAsNumber;
+        byId('orbit-value').value = trainingCamera.angle + '°';
+        updateOrientation();
+    });
     rotate.addEventListener('click', () => {
         manualRotation = true;
         boardPortrait = !boardPortrait;
@@ -852,9 +805,9 @@ function checkCollision(ball1, ball2) {
     function fitFullscreen() {
         if (!document.body.classList.contains('stage-focus')) return;
         const section = workspace.querySelector('.board-content:not([hidden])');
-        const field = section.querySelector('#zero-table, #free-viewport, #challenge-table');
+        const field = section.querySelector('.table-stage');
         const style = getComputedStyle(workspace);
-        const occupied = section.offsetHeight - field.offsetHeight + workspace.querySelector('.workspace-bar').offsetHeight +
+        const occupied = section.offsetHeight - field.offsetHeight +
             parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
         const height = Math.max(100, Math.floor(workspace.clientHeight - occupied - 12)) + 'px';
         if (workspace.style.getPropertyValue('--field-height') === height) return;
@@ -900,6 +853,7 @@ function checkCollision(ball1, ball2) {
     });
 
     setTechnique(technique, caseIndex);
+    switchMode('school');
     if (location.hash === '#sponde-e-accosto') switchMode('practice');
     if (location.hash === '#gioco-libero') switchMode('free');
     updateOrientation();
