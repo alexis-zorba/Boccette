@@ -228,6 +228,9 @@ input[type="number"] {
 #technique-dialog summary { color: var(--mint); cursor: pointer; font-weight: 700; }
 #nino-low-formula { margin-top: .65rem; }
 #nino-low-formula p { margin-top: .5rem; line-height: 1.45; }
+#nino-low-pairs { padding: .65rem .8rem; background: #101d16; border-radius: 8px; }
+#nino-low-pairs figcaption { color: var(--muted); font-size: .9rem; }
+#nino-low-pairs svg { display: block; width: min(100%, 24rem); margin: .5rem auto 0; }
 .rulebook { width: min(51rem, 100%); margin: 0 auto; padding: clamp(1rem, 4vw, 2rem); line-height: 1.58; }
 .rulebook h1 { font-size: clamp(2.2rem, 7vw, 3.8rem); margin: .6rem 0; }
 .rulebook nav, .rulebook section { padding-block: .8rem; border-bottom: 1px solid var(--line); }

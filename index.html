@@ -252,6 +252,17 @@
     <form method="dialog" class="guide-heading"><h2 id="guide-title"></h2><button autofocus>Chiudi</button></form>
     <p id="guide-purpose"></p>
     <figure><div id="guide-diagram"></div><figcaption id="guide-caption"></figcaption></figure>
+    <figure id="nino-low-pairs" hidden>
+        <figcaption>Segui il tratto dal ritorno che vuoi alla partenza sulla stessa corta.</figcaption>
+        <svg viewBox="0 0 320 147" role="img" aria-label="Ritorno 20, partenza 37. Ritorno 30, partenza 30. Ritorno 40, partenza 23." font-family="system-ui, sans-serif" font-size="15" font-weight="700">
+            <text x="12" y="18" fill="#ffce88">Ritorno voluto</text>
+            <text x="12" y="140" fill="#a7e4c3">Partenza</text>
+            <g stroke="#887454" stroke-width="3"><path d="M25 47 H295 M25 99 H295"/></g>
+            <g fill="none" stroke-width="2.5"><path d="M25 47 L254.5 99" stroke="#ffd387"/><path d="M160 47 V99" stroke="#fff1d2" stroke-dasharray="4 4"/><path d="M295 47 L65.5 99" stroke="#a7e4c3" stroke-dasharray="9 3"/></g>
+            <g fill="#ffce88" text-anchor="middle"><text x="25" y="41">20</text><text x="160" y="41">30</text><text x="295" y="41">40</text><circle cx="25" cy="47" r="4"/><circle cx="160" cy="47" r="4"/><circle cx="295" cy="47" r="4"/></g>
+            <g fill="#a7e4c3" text-anchor="middle"><circle cx="65.5" cy="99" r="4"/><circle cx="160" cy="99" r="4"/><circle cx="254.5" cy="99" r="4"/><text x="65.5" y="119">23</text><text x="160" y="119">30</text><text x="254.5" y="119">37</text></g>
+        </svg>
+    </figure>
     <ol id="guide-steps"></ol>
     <details id="guide-example"><summary>Mostra il tiro dell’esempio</summary><p id="guide-worked"></p></details>
     <details id="nino-low-formula" hidden>
