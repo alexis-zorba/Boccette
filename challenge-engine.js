@@ -22,15 +22,20 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
     const other = team => team === 'white' ? 'red' : 'white';
     const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const toRadians = degrees => degrees * Math.PI / 180;
-    const departure = y => ({ x: width - radius, y });
+    const departureX = long => width - radius - (long - 40) / 80 * (width - 2 * radius);
+    const longValue = x => 40 + 80 * (width - radius - x) / (width - 2 * radius);
+    const departure = (y, long = 40) => ({ x: departureX(long), y });
     const departureY = value => radius + (height - 2 * radius) * (1 - value / 40);
     const departureValue = y => 40 * (1 - (y - radius) / (height - 2 * radius));
     const speed = power => 0.85 + power * 0.07;
     const powerFor = velocity => Math.max(0, Math.min(100, (velocity - 0.85) / 0.07));
     const diameterFor = item => item.team === 'jack' ? jackDiameter : ballDiameter;
 
-    function canLaunch(objects, y) {
-        return objects.every(item => distance(item, departure(y)) > radius + diameterFor(item) / 2 + 1);
+    function canLaunch(objects, y, long = 40) {
+        const start = departure(y, long);
+        return long >= 40 && long <= 80 && y >= radius - 1e-8 && y <= height - radius + 1e-8 &&
+            pins.every(pin => distance(pin, start) > radius + 3) &&
+            objects.every(item => distance(item, start) > radius + diameterFor(item) / 2 + 1);
     }
 
     function perturb(angle, degrees, random = Math.random) {
@@ -46,7 +51,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
     }
 
     function run(objects, action, team, capture = false) {
-        const launched = { ...(action.start ?? departure(action.y)), team };
+        const launched = { ...(action.start ?? departure(action.y, action.long)), team };
         const state = [...objects, launched].map(item => (
             Object.assign(new Ball(item.x, item.y, diameterFor(item), item.team), { team: item.team })
         ));
@@ -117,6 +122,22 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
             pinHits: [...fallen].map(([pin, hit]) => ({ pin, ...hit })) };
     }
 
+    function matchShot(objects, action, team, capture = false) {
+        const trial = run(objects, action, team, capture);
+        const first = trial.contacts[0];
+        const rails = first ? trial.bounces.slice(0, first.rails) : trial.bounces;
+        const viaFar = rails.some(hit => hit.rail === 'far');
+        const target = first ? objects[first.index] : objects.find(ball => ball.team === 'jack');
+        const across = target.x + diameterFor(target) / 2 < width / 2;
+        if (across || viaFar) return trial;
+        trial.foul = first ? 'Primo contatto con una biglia non interamente oltre la mezzeria.' :
+            'Con il pallino nella metà di partenza, passa dalla corta opposta o appoggiati a una biglia bocciabile.';
+        trial.points[other(team)] += trial.points[team];
+        trial.points[team] = 0;
+        trial.objects = objects.map(ball => ({ ...ball }));
+        return trial;
+    }
+
     function nearJack(objects, team) {
         const jack = objects.find(ball => ball.team === 'jack');
         return objects.filter(item => item.team === team).map(item => distance(item, jack)).sort((a, b) => a - b);
@@ -162,13 +183,16 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         const targets = [jack, ...scoringTargets];
         const starts = reply ? [5, 20, 35] : [5, 12.5, 20, 27.5, 35];
         starts.push(Math.round(departureValue(jack.y) * 2) / 2);
-        let ys = [...new Set(starts)].map(departureY).filter(y => canLaunch(objects, y));
-        if (!ys.length) {
-            ys = Array.from({ length: 81 }, (_, i) => departureY(i / 2)).filter(y => canLaunch(objects, y)).slice(0, 1);
+        const origins = [];
+        for (const value of new Set(starts)) {
+            const y = departureY(value);
+            for (const long of [40, 60, 75]) {
+                if (canLaunch(objects, y, long)) origins.push({ y, long });
+            }
         }
         const paths = reply ? routes.slice(0, 4) : routes;
-        for (const y of ys) {
-            const start = departure(y);
+        for (const { y, long } of origins) {
+            const start = departure(y, long);
             for (const target of targets) {
                 for (const route of paths) {
                     const angle = aimThrough(start, target, route);
@@ -177,8 +201,8 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
                     const base = Math.sqrt(2 * drag * flight) * (1 + 0.20 * route.length);
                     const speeds = reply ? [base - 0.22, base, base + 1.1] : [base - 0.22, base, base + 0.4, base + 1.1];
                     for (const velocity of speeds) {
-                        const action = { y, angle, power: powerFor(velocity), rails: route.length };
-                        yield { action, trial: run(objects, action, team) };
+                        const action = { y, long, angle, power: powerFor(velocity), rails: route.length };
+                        yield { action, trial: matchShot(objects, action, team) };
                     }
                 }
             }
@@ -209,17 +233,40 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         if (group.length > 3) group.pop();
     }
 
-    function* matchPlan(objects, team, remaining) {
+    function scoreMatchShot(before, trial, goal, last) {
+        const points = { white: before.white + trial.points.white, red: before.red + trial.points.red };
+        let winner = null, approach = null;
+        if (points.white >= goal && points.red >= goal) {
+            // When both cross in one shot, use the order in which the pins fell.
+            const running = { ...before };
+            for (const hit of trial.pinHits) {
+                running[hit.owner] += pins[hit.pin].points;
+                if (running[hit.owner] >= goal) { winner = hit.owner; break; }
+            }
+        }
+        winner ??= ['white', 'red'].find(color => points[color] >= goal);
+        if (!winner && last) {
+            approach = measure(trial.objects);
+            for (const color of ['white', 'red']) points[color] += approach[color];
+            winner = ['white', 'red'].find(color => points[color] >= goal);
+        }
+        return { points, approach, winner };
+    }
+
+    function* matchPlan(objects, team, remaining, before = { white: 0, red: 0 }, goal = Infinity) {
         const stock = { ...remaining, [team]: remaining[team] - 1 };
         const left = stock.white + stock.red;
         const attacks = [], approaches = [];
         let best = null;
         for (const { action, trial } of matchTrials(objects, team, false)) {
+            if (trial.foul) { yield; continue; }
             const pinsWon = net(trial.points, team);
-            const score = pinsWon + positionValue(trial.objects, team, !left);
-            const choice = { action, trial, pinsWon, score };
+            const result = scoreMatchShot(before, trial, goal, !left);
+            if (result.winner === team) return action;
+            const score = result.winner ? -1000 : pinsWon + positionValue(trial.objects, team, !left);
+            const choice = { action, trial, pinsWon, score, result };
             if (!best || score > best.score) best = choice;
-            if (left) keepAlternative(pinsWon > 0 ? attacks : approaches, choice);
+            if (left && !result.winner) keepAlternative(pinsWon > 0 ? attacks : approaches, choice);
             yield;
         }
         if (!left || !best) return best?.action;
@@ -229,7 +276,9 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
             const next = nextTeam(choice.trial.objects, stock, team);
             let bestReply = -Infinity;
             for (const { trial } of matchTrials(choice.trial.objects, next, true)) {
-                const value = net(trial.points, next) + positionValue(trial.objects, next, left === 1);
+                if (trial.foul) { yield; continue; }
+                const reply = scoreMatchShot(choice.result.points, trial, goal, left === 1);
+                const value = reply.winner ? (reply.winner === next ? 1000 : -1000) : net(trial.points, next) + positionValue(trial.objects, next, left === 1);
                 bestReply = Math.max(bestReply, value);
                 yield;
             }
@@ -321,7 +370,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
     }
 
     // Yield between batches so editing, changing exercises and cancelling stay responsive.
-    function* practiceShots(objects, goal, targetIndex) {
+    function* practiceShots(objects, goal, targetIndex, long = 40) {
         const jack = objects.find(ball => ball.team === 'jack');
         const scoring = goal === 'pins';
         const target = scoring ? objects[targetIndex] : jack;
@@ -361,11 +410,11 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
             // The cue centre can touch a ball against the cushion even when its centre is out of reach.
             if (scoring && (aim.x < radius || aim.y < radius || aim.x > width - radius || aim.y > height - radius)) continue;
             const starts = [departureValue(target.y)];
-            if (scoring && Math.abs(opt.nx) > 0.01) starts.push(departureValue(aim.y + (width - radius - aim.x) * opt.ny / opt.nx));
+            if (scoring && Math.abs(opt.nx) > 0.01) starts.push(departureValue(aim.y + (departureX(long) - aim.x) * opt.ny / opt.nx));
             for (let value = 0; value <= 40; value += 2.5) starts.push(value);
             for (const position of new Set(starts.map(n => Math.max(0, Math.min(40, Math.round(n * 2) / 2))))) {
-                const y = departureY(position), start = departure(y);
-                if (!canLaunch(objects, y)) continue;
+                const y = departureY(position), start = departure(y, long);
+                if (!canLaunch(objects, y, long)) continue;
                 for (const route of paths) {
                     const path = flight(start, aim, route);
                     if (!path) continue;
@@ -399,7 +448,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
                 const key = [c.position, degrees, power].join('/');
                 if (tried.has(key)) continue;
                 tried.add(key);
-                const action = { y: c.y, angle: Math.PI - degrees * Math.PI / 180, power };
+                const action = { y: c.y, long, angle: Math.PI - degrees * Math.PI / 180, power };
                 const trial = run(objects, action, 'white');
                 const result = practiceResult(trial, goal, targetIndex);
                 if (result.achieved) {
@@ -415,7 +464,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         return best;
     }
 
-    return { width, height, radius, diameterFor, pins, defaults, distance, departure, departureY, departureValue, other,
+    return { width, height, radius, diameterFor, departureX, longValue, matchShot, scoreMatchShot, pins, defaults, distance, departure, departureY, departureValue, other,
         canLaunch, perturb, normalizeRanges, run, nextTeam, measure, plan, matchPlan, practiceShots, practiceResult };
 }
 

@@ -69,7 +69,7 @@ function createFreePlay(makeEngine, portrait) {
         const length = recorded?.aimDistance ?? aimDistance;
         const heading = recorded?.angle ?? angle;
         const degrees = Math.atan2(-Math.sin(heading), -Math.cos(heading)) * 180 / Math.PI;
-        const along = 8 * (engine.width - engine.radius - origin.x) / (engine.width - 2 * engine.radius);
+        const along = engine.longValue(origin.x);
         const across = engine.departureValue(origin.y);
         $('free-x').value = along;
         $('free-y').value = across;
@@ -147,7 +147,7 @@ function createFreePlay(makeEngine, portrait) {
             else if (id === 'free-power') aimDistance = $(id).valueAsNumber * Math.hypot(engine.width, engine.height) / 100;
             else {
                 const p = { x: cue.x, y: cue.y };
-                if (id === 'free-x') p.x = engine.width - engine.radius - $(id).valueAsNumber / 8 * (engine.width - 2 * engine.radius);
+                if (id === 'free-x') p.x = engine.departureX($(id).valueAsNumber);
                 else p.y = engine.departureY($(id).valueAsNumber);
                 if (valid(cue, p)) Object.assign(cue, p);
                 else say('La posizione è occupata.');
@@ -370,7 +370,7 @@ function createFreePlay(makeEngine, portrait) {
             const x = engine.radius + i * (table.width - 2 * engine.radius) / 8;
             diamond(15 + x, 5, i % 2);
             diamond(15 + x, table.height + 25, i % 2);
-            number(20 + x, table.height + 10, 8 - i, i % 2);
+            number(20 + x, table.height + 10, 120 - 10 * i, i % 2);
         }
         for (let i = 0; i <= 4; i++) {
             const y = engine.departureY(i * 10);
@@ -383,8 +383,9 @@ function createFreePlay(makeEngine, portrait) {
         if (!visible) return;
         const viewport = $('free-viewport'), w = table.width + 40, h = table.height + 40;
         const displayWidth = portrait() ? h : w, displayHeight = portrait() ? w : h;
-        scale = Math.min(1, (viewport.parentElement.clientWidth - 24) / displayWidth,
-            Math.max(300, window.innerHeight * 0.72) / displayHeight);
+        const fullHeight = parseFloat(getComputedStyle(viewport).getPropertyValue('--field-height'));
+        const availableHeight = fullHeight || Math.max(300, window.innerHeight * 0.72);
+        scale = Math.min(1, (viewport.parentElement.clientWidth - 24) / displayWidth, availableHeight / displayHeight);
         viewport.style.width = displayWidth * scale + 'px';
         viewport.style.height = displayHeight * scale + 'px';
         const rotation = portrait() ? 'translateX(' + h * scale + 'px) rotate(90deg) ' : '';

@@ -32,24 +32,18 @@
         <a class="lesson-link" href="https://www.youtube.com/watch?v=gsiiPOZJDXQ" target="_blank" rel="noopener">Guarda la lezione di Agliolo ↗</a>
     </aside>
     <section class="workspace" aria-label="Tavolo di allenamento">
-        <div class="workspace-bar">
-            <span class="workspace-name" id="workspace-name">Tavolo di esercizio</span>
-            <div class="view-actions" role="group" aria-label="Vista del tavolo">
-                <button type="button" id="rotate-table"><span aria-hidden="true">↻</span> Ruota tavolo</button>
-                <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> <span id="fullscreen-label">Schermo intero</span></button>
-            </div>
-        </div>
         <section id="zero-exercise" class="board-content" aria-labelledby="zero-title">
             <div class="lesson-intro">
                 <h2 id="zero-title"></h2>
                 <p id="technique-description"></p>
-                <div id="exercise-choices" class="exercise-choices" role="group" aria-label="Scegli un esercizio"></div>
             </div>
             <div class="table-panel">
+                <canvas id="zero-table" aria-label="Tavolo con sponda di partenza, bersaglio e punto di mira" aria-describedby="zero-instructions"></canvas>
                 <div id="zero-instructions" class="table-instructions">
                     <span class="start-tag"><span aria-hidden="true" id="start-arrow">→</span> Partenza <span id="start-side"></span></span>
                     <span id="exercise-prompt"></span>
                 </div>
+                <div id="exercise-choices" class="exercise-choices" role="group" aria-label="Scegli un esercizio"></div>
                 <form id="zero-form" class="shot-form">
                     <div class="departure-slider">
                         <label for="zero-start">Partenza · corta Nino <output id="chosen-start" for="zero-start">—</output></label>
@@ -65,17 +59,26 @@
                     <button type="button" id="zero-retry" hidden>Riprova</button>
                     <span class="diamond-key"><span class="key-mark" aria-hidden="true"></span> Interi <span class="key-mark half" aria-hidden="true"></span> Mezzi</span>
                 </form>
-                <p class="aim-help">Scegli un diamante sulla corta, poi mira sul panno. Il secondo clic conferma il tiro. Puoi anche regolare i cursori e premere Conferma tiro.</p>
+                <div class="table-help" aria-label="Aiuto sui comandi">
+                    <button type="button" class="tip-trigger" data-tip="Scegli il diamante sulla corta, poi punta sul panno. Il secondo clic conferma direzione e forza.">Mira</button>
+                    <button type="button" class="tip-trigger" data-tip="I riferimenti interi sono dorati. I mezzi sono grigi e su alcuni tavoli reali mancano.">Diamanti</button>
+                    <button type="button" class="tip-trigger" data-tip="Scegli una partenza e conferma per vedere il conteggio e la traiettoria.">Conteggio</button>
+                </div>
                 <div id="zero-result" class="result" role="status"></div>
-                <canvas id="zero-table" aria-label="Tavolo con sponda di partenza, bersaglio e punto di mira" aria-describedby="zero-instructions"></canvas>
             </div>
         </section>
         <section id="free-play" class="board-content" aria-labelledby="free-title" hidden>
             <div class="lesson-intro">
                 <h1 id="free-title">Gioco libero</h1>
-                <p>Trascina le bocce per disporle. Clicca la bianca, muovi il mouse verso il bersaglio e clicca per tirare. Più allontani il puntatore dalla bianca, più forte tiri. Su touch, tocca la bianca, poi premi sul panno, regola la mira e solleva il dito.</p>
+
             </div>
             <div class="table-panel free-panel">
+                <div id="free-viewport">
+                    <div id="game-container">
+                        <div id="pool-table"><canvas id="free-table" aria-label="Tavolo libero. Trascina un pezzo per spostarlo."></canvas></div>
+                        <div id="watermark" aria-hidden="true">Boccette &amp; Matamà</div>
+                    </div>
+                </div>
                 <div class="free-toolbar">
                   <div class="free-rack" role="group" aria-label="Pezzi da trascinare sul tavolo">
                     <button type="button" data-free-piece="white">+ Bianca</button>
@@ -85,25 +88,26 @@
                   <dl class="free-readings" aria-label="Dati del tiro">
                     <div><dt>Partenza bianca</dt><dd id="free-origin"></dd>
                       <label>Corta Nino <input type="range" id="free-y" min="0" max="40" step="0.1"></label>
-                      <label>Lunga in diamanti <input type="range" id="free-x" min="0" max="8" step="0.01"></label></div>
+                      <label>Lunga Nino <input type="range" id="free-x" min="40" max="120" step="0.1"></label></div>
                     <div><dt><label for="free-angle">Direzione</label></dt><dd id="free-direction"></dd><input type="range" id="free-angle" min="-180" max="180" step="0.1"></div>
                     <div title="Il 100% corrisponde alla diagonale del panno"><dt><label for="free-power">Forza</label></dt><dd id="free-strength"></dd><input type="range" id="free-power" min="0" max="100" step="0.1"></div>
                   </dl>
                   <button type="button" class="primary-button" id="free-shoot">Tira</button>
-                </div>
-                <div id="free-viewport">
-                    <div id="game-container">
-                        <div id="pool-table"><canvas id="free-table" aria-label="Tavolo libero. Trascina un pezzo per spostarlo."></canvas></div>
-                        <div id="watermark" aria-hidden="true">Boccette &amp; Matamà</div>
-                    </div>
                 </div>
                 <div class="free-shot-controls">
                     <label class="ghost-toggle"><input type="checkbox" id="showGhost"> Traiettoria della boccetta lanciata</label>
                     <label class="ghost-toggle"><input type="checkbox" id="show-hit"> Traiettoria della prima palla colpita</label>
                     <button type="button" id="free-repeat" hidden>Ripeti posizione</button>
                 </div>
+                <div class="table-help" aria-label="Aiuto sui comandi">
+                    <button type="button" class="tip-trigger" data-tip="Trascina un pezzo dalla rastrelliera o sposta una boccia già sul panno.">Disposizione</button>
+                    <button type="button" class="tip-trigger" data-tip="Seleziona la bianca, punta sul panno e rilascia per tirare. Più allontani il puntatore, più forte tiri.">Mira</button>
+                    <button type="button" class="tip-trigger" data-tip="Attiva separatamente la traccia della bianca e quella della prima biglia colpita.">Traiettorie</button>
+                    <button type="button" class="tip-trigger" data-tip="La scala lunga vale 40 sulla corta di partenza, 80 al centro e 120 sulla corta opposta.">Coordinate</button>
+                </div>
                 <p id="message" role="status"></p>
             </div>
+            <details class="game-settings"><summary>Misure e scorrimento del tavolo</summary>
             <form id="controls" class="free-settings">
                 <label for="tableWidth">Lato lungo <small>cm</small>
                     <input type="number" id="tableWidth" value="277.0" min="100" max="500" step="0.1" required>
@@ -116,11 +120,51 @@
                 </label>
                 <button type="submit">Aggiorna tavolo</button>
             </form>
+            </details>
         </section>
         <section id="challenge" class="board-content" aria-labelledby="challenge-title" hidden>
             <div class="lesson-intro">
                 <h2 id="challenge-title"></h2>
                 <p id="challenge-description"></p>
+            </div>
+            <div class="table-panel challenge-panel">
+                <div id="match-scores" class="match-scores" hidden>
+                    <div class="match-score"><span>Bianco</span><strong id="score-white">0</strong><small id="stock-white"></small></div>
+                    <div class="match-score"><span id="opponent-label">Rosso</span><strong id="score-red">0</strong><small id="stock-red"></small></div>
+                    <span id="score-goal"></span>
+                </div>
+                <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
+                <p id="challenge-status" class="table-instructions" role="status"></p>
+
+                <div class="challenge-controls" role="group" aria-label="Partenza e tiro">
+                    <label>Corta Nino <output id="match-position-value"></output>
+                        <input type="range" id="match-position" min="0" max="40" step="0.5" value="20"></label>
+                    <label>Lunga Nino <output id="match-long-value"></output>
+                        <input type="range" id="match-long" min="40" max="80" step="0.5" value="40"></label>
+                    <label>Direzione <output id="match-angle-value"></output>
+                        <input type="range" id="match-angle" min="-88" max="88" step="0.1" value="0"></label>
+                    <label>Forza <output id="match-power-value"></output>
+                        <input type="range" id="match-power" min="0" max="100" step="0.5" value="30"></label>
+                    <div class="challenge-actions">
+                        <button type="button" id="route-help">Suggerisci tiro</button>
+                        <button type="button" id="repeat-route" hidden>Riprova</button>
+                        <button type="button" id="next-hand" hidden>Prossima mano</button>
+                        <button type="button" class="primary-button" id="match-shoot">Tira</button>
+                    </div>
+                </div>
+                <div class="table-help" aria-label="Aiuto sui comandi">
+                    <button type="button" class="tip-trigger" data-tip="Il primo tocco nella tua metà sceglie la partenza. Con il secondo scegli dove mirare e rilasci per tirare. Aumenta la distanza del puntatore dalla boccia per dare più forza.">Mira</button>
+                    <button type="button" class="tip-trigger" data-tip="Il centro della boccia si legge sulla corta da 0 a 40. Sulla lunga parti da 40 al bordo, passi per 60 e raggiungi 80 sulla mezzeria. Evita bocce e birilli nella posizione di partenza.">Coordinate</button>
+                    <button type="button" class="tip-trigger" data-tip="Nelle sfide puoi bocciare direttamente solo una biglia interamente oltre la mezzeria. Per un accosto di ritorno nella tua metà passa dalla corta opposta.">Mezzeria</button>
+                </div>
+                <div id="replay-control" class="replay-control" hidden>
+                    <label for="shot-replay">Rivedi il tiro</label>
+                    <input type="range" id="shot-replay" min="0" max="100" step="1" value="100" aria-label="Avanzamento del tiro">
+                    <output id="replay-value" for="shot-replay"></output>
+                    <button type="button" id="replay-rail">Prima sponda</button>
+                    <button type="button" id="replay-contact">Primo contatto</button>
+                </div>
+                <p id="shot-reading" class="shot-reading" hidden></p>
             </div>
             <div id="route-choices" class="exercise-choices" role="group" aria-label="Scegli una tecnica di sponda"></div>
             <div id="board-editor" class="exercise-choices" role="group" aria-label="Disponi il tavolo" hidden>
@@ -138,17 +182,13 @@
                     <select id="pin-target"></select></label>
                 <button type="button" id="move-target" hidden>Sposta bersaglio</button>
             </div>
-            <details id="practice-tutorial" class="game-settings tutorial" open>
+            <details id="practice-tutorial" class="game-settings tutorial">
                 <summary>Tutorial sul tavolo</summary>
                 <ol id="tutorial-steps"></ol>
             </details>
             <div class="match-bar" id="match-bar" hidden>
-                <div class="match-scores">
-                    <div class="match-score"><span>Bianco</span><strong id="score-white">0</strong><small id="stock-white"></small></div>
-                    <div class="match-score"><span id="opponent-label">Rosso</span><strong id="score-red">0</strong><small id="stock-red"></small></div>
-                </div>
                 <div class="match-options">
-                    <label>Mani per sfida <select id="match-rounds"><option>1</option><option selected>3</option><option>5</option></select></label>
+                    <label>Traguardo nuova sfida <select id="match-goal"><option>11</option><option>21</option><option>31</option><option>41</option><option selected>51</option></select></label>
                     <label id="level-control">Livello <select id="ai-level">
                         <option value="principiante">Principiante</option>
                         <option value="amatore" selected>Amatore</option>
@@ -166,45 +206,27 @@
                     <label>Professionista ±° <input type="number" min="0" max="180" step="0.1" data-level="professionista"></label>
                 </div>
             </details>
-            <div class="table-panel challenge-panel">
-                <p id="challenge-status" class="table-instructions" role="status"></p>
-                <p class="aim-help">Regola i cursori e premi Tira, oppure scegli la partenza sulla corta, mira sul panno e clicca per tirare. Su touch regola la mira e solleva il dito.</p>
-                <div class="challenge-controls">
-                    <label>Partenza · corta Nino <output id="match-position-value"></output>
-                        <input type="range" id="match-position" min="0" max="40" step="0.5" value="20"></label>
-                    <label>Direzione <output id="match-angle-value"></output>
-                        <input type="range" id="match-angle" min="-88" max="88" step="0.1" value="0"></label>
-                    <label>Forza <output id="match-power-value"></output>
-                        <input type="range" id="match-power" min="0" max="100" step="0.5" value="30"></label>
-                    <div class="challenge-actions">
-                        <button type="button" id="route-help">Suggerisci tiro</button>
-                        <button type="button" id="repeat-route" hidden>Riprova</button>
-                        <button type="button" id="next-hand" hidden>Prossima mano</button>
-                        <button type="button" class="primary-button" id="match-shoot">Tira</button>
-                    </div>
-                </div>
-                <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
-                <div id="replay-control" class="replay-control" hidden>
-                    <label for="shot-replay">Rivedi il tiro</label>
-                    <input type="range" id="shot-replay" min="0" max="100" step="1" value="100" aria-label="Avanzamento del tiro">
-                    <output id="replay-value" for="shot-replay"></output>
-                    <button type="button" id="replay-rail">Prima sponda</button>
-                    <button type="button" id="replay-contact">Primo contatto</button>
-                </div>
-                <p id="shot-reading" class="shot-reading" hidden></p>
-            </div>
             <details id="match-rules" class="game-settings" hidden>
                 <summary>Regole della sfida digitale</summary>
                 <p>Quattro boccette a testa sul tavolo senza buche. Gioca chi è più lontano dal pallino, finché ha boccette.</p>
                 <p>A fine mano conta le tue boccette più vicine al pallino della migliore avversaria. Una vale 2 punti, due valgono 3, tre valgono 5 e quattro valgono 8. Se le due migliori sono equidistanti, nessuno segna l’accosto. <a href="https://www.fibis.it/media/media/news/1439/attach/regolamento_tecnico_di_gioco_5_birilli.pdf#page=8">Regolamento FIBiS, art. 12</a></p>
+                <p>Se bocci direttamente una biglia che tocca la mezzeria o è nella tua metà, la tua boccetta è bruciata. Le altre tornano al loro posto e i punti di birillo vanno all’avversario.</p>
                 <p>Nella sfida digitale il castello usa un conteggio semplificato. Ogni bianco vale 2 punti, il rosso vale 4 o 5 se cade da solo. I birilli abbattuti da una tua boccetta danno punti all’avversario. Il gioco piazza il pallino a inizio mano.</p>
             </details>
         </section>
+        <div class="workspace-bar">
+            <span class="workspace-name" id="workspace-name">Tavolo di esercizio</span>
+            <div class="view-actions" role="group" aria-label="Vista del tavolo">
+                <button type="button" id="rotate-table"><span aria-hidden="true">↻</span> Ruota tavolo</button>
+                <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> <span id="fullscreen-label">Schermo intero</span></button>
+            </div>
+        </div>
     </section>
 </main>
 <footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
 <script src="free-play.js"></script>
+<script src="table-help.js"></script>
 <script src="rail-aim.js"></script>
 <script src="challenge-engine.js"></script>
 <script src="challenge-ui.js"></script>
@@ -787,10 +809,35 @@ function checkCollision(ball1, ball2) {
     });
     addEventListener('resize', freeTable.resize);
 
+    const workspace = document.querySelector('.workspace');
+    let fitFrame = 0;
+    function fitFullscreen() {
+        if (!document.body.classList.contains('stage-focus')) return;
+        const section = workspace.querySelector('.board-content:not([hidden])');
+        const field = section.querySelector('#zero-table, #free-viewport, #challenge-table');
+        const style = getComputedStyle(workspace);
+        const occupied = section.offsetHeight - field.offsetHeight + workspace.querySelector('.workspace-bar').offsetHeight +
+            parseFloat(style.paddingTop) + parseFloat(style.paddingBottom);
+        const height = Math.max(100, Math.floor(workspace.clientHeight - occupied - 12)) + 'px';
+        if (workspace.style.getPropertyValue('--field-height') === height) return;
+        workspace.style.setProperty('--field-height', height);
+        freeTable.resize();
+    }
+    const fitObserver = new ResizeObserver(() => {
+        cancelAnimationFrame(fitFrame);
+        fitFrame = requestAnimationFrame(fitFullscreen);
+    });
+    workspace.querySelectorAll('.board-content, .workspace-bar').forEach(el => fitObserver.observe(el));
+    fitObserver.observe(workspace);
+
     function setFullscreen(active) {
         document.body.classList.toggle('stage-focus', active);
         fullscreen.setAttribute('aria-pressed', active);
         byId('fullscreen-label').textContent = active ? 'Esci da schermo intero' : 'Schermo intero';
+        if (active) {
+            workspace.scrollTop = 0;
+            fitFullscreen();
+        } else workspace.style.removeProperty('--field-height');
         freeTable.resize();
     }
 

@@ -1,10 +1,11 @@
 'use strict';
 
 // Both rail exercises use table coordinates, irrespective of screen orientation.
-function bindRailAim(table, { width, height, pointOf, available, pickStart, origin, aim, fire }) {
+function bindRailAim(table, { width, height, pointOf, available, pickStart, origin, aim, fire, onHalf = false }) {
     let armed = false, pointer = null, picking = false;
     const rail = p => p.x >= width - 35 && p.x <= width + 40 && p.y >= -12 && p.y <= height + 12;
     const cloth = p => p.x >= 0 && p.x < width - 35 && p.y >= 0 && p.y <= height;
+    const startZone = p => rail(p) || (onHalf && cloth(p) && p.x >= width / 2);
     function update(p) {
         const start = origin();
         if (!start) return;
@@ -16,17 +17,17 @@ function bindRailAim(table, { width, height, pointOf, available, pickStart, orig
     table.addEventListener('pointerdown', e => {
         if (!e.isPrimary || e.button !== 0 || !available()) return;
         const p = pointOf(e);
-        picking = rail(p);
+        picking = rail(p) || (!armed && startZone(p));
         if (!picking && !(armed && cloth(p))) return;
         pointer = e.pointerId;
         table.setPointerCapture(pointer);
-        if (picking) { pickStart(p.y); armed = true; }
+        if (picking) { pickStart(p.y, p.x); armed = true; }
         else update(p);
     });
     table.addEventListener('pointermove', e => {
         if (!armed || !available() || (pointer !== null && pointer !== e.pointerId)) return;
         const p = pointOf(e);
-        if (pointer !== null && picking && rail(p)) pickStart(p.y);
+        if (pointer !== null && picking && startZone(p)) pickStart(p.y, p.x);
         else if (cloth(p)) update(p);
     });
     table.addEventListener('pointerup', e => {
@@ -34,7 +35,7 @@ function bindRailAim(table, { width, height, pointOf, available, pickStart, orig
         pointer = null;
         const p = pointOf(e);
         if (!available()) { reset(); return; }
-        if (picking && rail(p)) { pickStart(p.y); picking = false; return; }
+        if (picking && startZone(p)) { pickStart(p.y, p.x); picking = false; return; }
         if (cloth(p)) { update(p); reset(); fire(); }
         else reset();
     });
