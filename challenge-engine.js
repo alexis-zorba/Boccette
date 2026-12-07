@@ -1,12 +1,12 @@
 'use strict';
 
-function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
-    const width = 1108;
-    const height = 554;
+function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings = {}) {
+    const width = settings.width ?? 1108;
+    const height = settings.height ?? 554;
     const radius = ballDiameter / 2;
     const jackDiameter = ballDiameter * 54 / 58; // 54 mm pallino, 58 mm boccette.
     const touchingDistance = radius + jackDiameter / 2;
-    const friction = 0.965;
+    const friction = settings.friction ?? 0.965;
     const drag = (1 - friction) * 0.1;
     const precision = 0.01;
     const sides = {
@@ -46,7 +46,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
     }
 
     function run(objects, action, team, capture = false) {
-        const launched = { ...departure(action.y), team };
+        const launched = { ...(action.start ?? departure(action.y)), team };
         const state = [...objects, launched].map(item => (
             Object.assign(new Ball(item.x, item.y, diameterFor(item), item.team), { team: item.team })
         ));
@@ -64,9 +64,17 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
         let missedJack = distance(cue, jack);
         const moments = {};
 
-        for (let step = 0; step < 4000; step++) {
+        const freeShot = Boolean(action.start);
+        const stepLimit = freeShot ? Math.max(4000, Math.ceil(push / drag) * 2) : 4000;
+        for (let step = 0; step < stepLimit; step++) {
             const { vx, vy } = cue;
-            for (const ball of state) if (ball.vx || ball.vy) ball.update(width, height, friction);
+            let railEvent = false;
+            for (const ball of state) {
+                if (!ball.vx && !ball.vy) continue;
+                const oldX = ball.vx, oldY = ball.vy;
+                ball.update(width, height, friction);
+                if (freeShot && (oldX * ball.vx < 0 || oldY * ball.vy < 0)) railEvent = true;
+            }
             if (vx * cue.vx < 0 || vy * cue.vy < 0) {
                 bounces.push({ x: cue.x, y: cue.y, rail: vy * cue.vy < 0 ? (vy > 0 ? 'bottom' : 'top') : (vx < 0 ? 'far' : 'start') });
             }
@@ -91,7 +99,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
             missedJack = Math.min(missedJack, distance(cue, jack));
             const firstRail = capture && bounces.length && moments.rail === undefined;
             const firstContact = capture && contacts.size && moments.contact === undefined;
-            if (capture && (step % 20 === 0 || firstRail || firstContact)) {
+            if (capture && (step % (freeShot ? 5 : 20) === 0 || railEvent || firstRail || firstContact)) {
                 if (firstRail) moments.rail = frames.length;
                 if (firstContact) moments.contact = frames.length;
                 frames.push({ objects: snapshot(), fallen: [...fallen.keys()] });
@@ -119,7 +127,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
         const red = nearJack(objects, 'red');
         const bestWhite = white[0] ?? Infinity;
         const bestRed = red[0] ?? Infinity;
-        const scores = [0, 2, 4, 6, 10];
+        const scores = [0, 2, 3, 5, 8];
         return bestWhite < bestRed
             ? { white: scores[Math.min(4, white.filter(gap => gap + 0.01 < bestRed).length)], red: 0 }
             : { red: scores[Math.min(4, red.filter(gap => gap + 0.01 < bestWhite).length)], white: 0 };
