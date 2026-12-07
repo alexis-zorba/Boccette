@@ -150,50 +150,112 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         return Math.atan2(image.y - start.y, image.x - start.x);
     }
 
-    function plan(objects, team, goal = 'match') {
+    function* matchTrials(objects, team, reply) {
         const jack = objects.find(item => item.team === 'jack');
-        const enemies = objects.filter(item => item.team === other(team));
-        if (goal !== 'match' && team === 'white') {
-            const target = goal === 'pins' ? enemies[0] ?? jack : jack;
-            const search = practiceShots(objects, goal, objects.indexOf(target));
-            let step;
-            do { step = search.next(); } while (!step.done);
-            return step.value?.action;
-        }
-        const scoringTargets = [jack, ...enemies].map(item => {
+        const scoringTargets = objects.filter(item => item.team !== team).map(item => {
             const dx = item.x - pins[0].x;
             const dy = item.y - pins[0].y;
             const gap = Math.hypot(dx, dy) || 1;
             const clearance = radius + diameterFor(item) / 2;
             return { x: item.x + dx / gap * clearance, y: item.y + dy / gap * clearance };
         });
-        const targets = [jack, ...scoringTargets.slice(0, 2)];
-        const starts = [5, 12.5, 20, 27.5, 35, Math.round(departureValue(jack.y) * 2) / 2];
-        const ys = [...new Set(starts)].map(departureY);
-        let best = null;
+        const targets = [jack, ...scoringTargets];
+        const starts = reply ? [5, 20, 35] : [5, 12.5, 20, 27.5, 35];
+        starts.push(Math.round(departureValue(jack.y) * 2) / 2);
+        let ys = [...new Set(starts)].map(departureY).filter(y => canLaunch(objects, y));
+        if (!ys.length) {
+            ys = Array.from({ length: 81 }, (_, i) => departureY(i / 2)).filter(y => canLaunch(objects, y)).slice(0, 1);
+        }
+        const paths = reply ? routes.slice(0, 4) : routes;
         for (const y of ys) {
-            if (!canLaunch(objects, y)) continue;
             const start = departure(y);
             for (const target of targets) {
-                for (const route of routes) {
+                for (const route of paths) {
                     const angle = aimThrough(start, target, route);
                     if (Math.cos(angle) >= -0.035) continue;
                     const flight = distance(start, target) + (route.length ? 300 + 420 * (route.length - 1) : 0);
                     const base = Math.sqrt(2 * drag * flight) * (1 + 0.20 * route.length);
-                    const speeds = [base - 0.22, base, base + 0.4, base + 1.1];
+                    const speeds = reply ? [base - 0.22, base, base + 1.1] : [base - 0.22, base, base + 0.4, base + 1.1];
                     for (const velocity of speeds) {
                         const action = { y, angle, power: powerFor(velocity), rails: route.length };
-                        const trial = run(objects, action, team);
-                        const difference = trial.points[team] - trial.points[other(team)];
-                        const cueGap = distance(trial.objects.at(-1), trial.objects.find(item => item.team === 'jack'));
-                        const ranks = measure(trial.objects);
-                        const score = difference * 65 - cueGap * 0.135 + (ranks[team] - ranks[other(team)]) * 20;
-                        if (!best || score > best.score) best = { action, score };
+                        yield { action, trial: run(objects, action, team) };
                     }
                 }
             }
         }
-        return best?.action;
+    }
+
+    function net(points, team) {
+        return points[team] - points[other(team)];
+    }
+
+    function positionValue(objects, team, handOver) {
+        const approach = net(measure(objects), team);
+        if (handOver) return approach;
+        const nearest = color => Math.min(250, nearJack(objects, color)[0] ?? Infinity);
+        return 0.65 * approach + (nearest(other(team)) - nearest(team)) / 500;
+    }
+
+    function keepAlternative(group, choice) {
+        // Preserve distinct leaves for the reply search, including quiet approaches.
+        const similar = group.findIndex(prior => prior.trial.objects.every((ball, i) =>
+            distance(ball, choice.trial.objects[i]) < radius * 2));
+        if (similar >= 0) {
+            if (group[similar].score >= choice.score) return;
+            group.splice(similar, 1);
+        }
+        group.push(choice);
+        group.sort((a, b) => b.score - a.score);
+        if (group.length > 3) group.pop();
+    }
+
+    function* matchPlan(objects, team, remaining) {
+        const stock = { ...remaining, [team]: remaining[team] - 1 };
+        const left = stock.white + stock.red;
+        const attacks = [], approaches = [];
+        let best = null;
+        for (const { action, trial } of matchTrials(objects, team, false)) {
+            const pinsWon = net(trial.points, team);
+            const score = pinsWon + positionValue(trial.objects, team, !left);
+            const choice = { action, trial, pinsWon, score };
+            if (!best || score > best.score) best = choice;
+            if (left) keepAlternative(pinsWon > 0 ? attacks : approaches, choice);
+            yield;
+        }
+        if (!left || !best) return best?.action;
+
+        let selected = best, bestValue = -Infinity;
+        for (const choice of [...attacks, ...approaches]) {
+            const next = nextTeam(choice.trial.objects, stock, team);
+            let bestReply = -Infinity;
+            for (const { trial } of matchTrials(choice.trial.objects, next, true)) {
+                const value = net(trial.points, next) + positionValue(trial.objects, next, left === 1);
+                bestReply = Math.max(bestReply, value);
+                yield;
+            }
+            const value = Number.isFinite(bestReply) ?
+                choice.pinsWon + (next === team ? bestReply : -bestReply) : choice.score;
+            if (value > bestValue || (value === bestValue && choice.score > selected.score)) {
+                selected = choice;
+                bestValue = value;
+            }
+        }
+        return selected.action;
+    }
+
+    function plan(objects, team, goal = 'match') {
+        let search;
+        if (goal !== 'match' && team === 'white') {
+            const target = (goal === 'pins' && objects.find(item => item.team === other(team))) ||
+                objects.find(item => item.team === 'jack');
+            search = practiceShots(objects, goal, objects.indexOf(target));
+        } else {
+            const stock = color => 4 - objects.filter(item => item.team === color).length;
+            search = matchPlan(objects, team, { white: stock('white'), red: stock('red') });
+        }
+        let step;
+        do { step = search.next(); } while (!step.done);
+        return goal !== 'match' && team === 'white' ? step.value?.action : step.value;
     }
 
     function practiceResult(trial, goal, targetIndex) {
@@ -354,7 +416,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
     }
 
     return { width, height, radius, diameterFor, pins, defaults, distance, departure, departureY, departureValue, other,
-        canLaunch, perturb, normalizeRanges, run, nextTeam, measure, plan, practiceShots, practiceResult };
+        canLaunch, perturb, normalizeRanges, run, nextTeam, measure, plan, matchPlan, practiceShots, practiceResult };
 }
 
 if (typeof module !== 'undefined') module.exports = createBoccetteEngine;

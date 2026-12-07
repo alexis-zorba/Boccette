@@ -440,8 +440,16 @@ function createBoccetteChallenge(engine, portrait) {
     function scheduleOpponent() {
         clearTimeout(pending);
         if (!visible || !aiTurn() || active.animation) return;
-        pending = setTimeout(() => {
-            let action = engine.plan(active.objects, 'red');
+        const search = engine.matchPlan(active.objects, 'red', active.remaining);
+        function chooseShot() {
+            const until = performance.now() + 14;
+            let step;
+            do { step = search.next(); } while (!step.done && performance.now() < until);
+            if (!step.done) {
+                pending = setTimeout(chooseShot, 0);
+                return;
+            }
+            let action = step.value;
             if (!action) {
                 const y = Array.from({ length: 81 }, (_, i) => engine.departureY(i / 2))
                     .find(candidate => engine.canLaunch(active.objects, candidate));
@@ -450,7 +458,8 @@ function createBoccetteChallenge(engine, portrait) {
             const range = ranges[$('ai-level').value];
             const noisy = engine.perturb(action.angle, range);
             shoot({ ...action, angle: noisy.angle }, 'red', noisy.error, range);
-        }, 330);
+        }
+        pending = setTimeout(chooseShot, 330);
     }
 
     function placement(point) {
