@@ -18,7 +18,7 @@ const techniqueLessons = {
     low: {
         purpose: 'Prosegui lo striscio fino al ritorno sulla corta dalla quale hai lanciato.',
         steps: ['Prendi come riferimento il tiro di prova 30 → 30. Leggi il ritorno richiesto sulla stessa corta.',
-            'Su questo tavolo una variazione di 5 alla partenza sposta il ritorno di circa 7 nel verso opposto. Per tornare più in basso nella scala, alza la partenza.',
+            'Se vuoi tornare sotto il 30, parti sopra il 30. Se vuoi tornare sopra il 30, parti sotto. Su questo panno, 5 punti di partenza spostano il ritorno di circa 7.',
             'Mira ancora a B. Segui anche il tratto successivo alla terza battuta e leggi il ritorno sulla corta.'],
         worked: 'Per tornare al 23 ti servono 7 punti in meno rispetto a 30. Aggiungi 5 alla partenza e parti dal 35. Il rapporto 5 a 7 è una taratura di questo simulatore.'
     },
@@ -90,6 +90,9 @@ const techniqueLessons = {
 function openTechniqueGuide(id, title, scene) {
     const lesson = techniqueLessons[id], dialog = document.getElementById('technique-dialog');
     const example = document.getElementById('guide-example');
+    const formula = document.getElementById('nino-low-formula');
+    formula.hidden = id !== 'low';
+    formula.open = false;
     document.getElementById('guide-title').textContent = title;
     document.getElementById('guide-purpose').textContent = lesson.purpose;
     document.getElementById('guide-steps').replaceChildren(...lesson.steps.map(step => Object.assign(document.createElement('li'), { textContent: step })));
