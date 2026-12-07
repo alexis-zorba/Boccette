@@ -68,13 +68,16 @@ function createFreePlay(makeEngine, portrait) {
         const origin = gesture?.ball === cue && gesture.point && !gesture.aiming ? gesture.point : recorded?.start.at(-1) ?? cue;
         const length = recorded?.aimDistance ?? aimDistance;
         const heading = recorded?.angle ?? angle;
-        const degrees = Math.round(Math.atan2(-Math.sin(heading), -Math.cos(heading)) * 180 / Math.PI);
-        $('free-origin').textContent = format.format((engine.width - origin.x) / 4) + ' cm dalla corta · ' +
-            format.format(origin.y / 4) + ' cm dalla lunga destra';
-        $('free-direction').textContent = !length ? '—' : degrees === 0 ? '0° avanti' : Math.abs(degrees) === 180 ? '180° indietro' :
-            Math.abs(degrees) + '° a ' + (degrees > 0 ? 'destra' : 'sinistra');
-        $('free-strength').textContent = format.format(100 * length / Math.hypot(engine.width, engine.height)) +
-            '% · ' + format.format(length / 4) + ' cm di mira';
+        const degrees = Math.atan2(-Math.sin(heading), -Math.cos(heading)) * 180 / Math.PI;
+        const along = 8 * (engine.width - engine.radius - origin.x) / (engine.width - 2 * engine.radius);
+        const across = engine.departureValue(origin.y);
+        $('free-x').value = along;
+        $('free-y').value = across;
+        $('free-angle').value = degrees;
+        $('free-power').value = 100 * length / Math.hypot(engine.width, engine.height);
+        $('free-origin').textContent = 'Corta ' + format.format(+$('free-y').value) + ' · lunga ' + $('free-x').value.replace('.', ',');
+        $('free-direction').textContent = format.format(+$('free-angle').value) + '°';
+        $('free-strength').textContent = format.format(+$('free-power').value) + '%';
         const showCue = $('showGhost').checked, showHit = $('show-hit').checked;
         const data = recorded ?? (aimDistance && (!gesture || gesture.aiming) && !armed && (showCue || showHit) ? shot() : null);
         const result = data?.result;
@@ -116,6 +119,7 @@ function createFreePlay(makeEngine, portrait) {
 
     function controls() {
         const busy = Boolean(playing);
+        for (const id of ['free-x', 'free-y', 'free-angle', 'free-power']) $(id).disabled = busy || !!armed;
         for (const button of rack) {
             const team = button.dataset.freePiece;
             if (team === 'jack') button.textContent = pieces.some(b => b.team === 'jack') ? 'Sposta pallino' : '+ Pallino';
@@ -134,6 +138,24 @@ function createFreePlay(makeEngine, portrait) {
         say('');
     }
 
+    for (const id of ['free-x', 'free-y', 'free-angle', 'free-power']) {
+        $(id).addEventListener('input', () => {
+            if (playing || armed) return;
+            choosingAim = false;
+            invalidate();
+            if (id === 'free-angle') angle = Math.PI + $(id).valueAsNumber * Math.PI / 180;
+            else if (id === 'free-power') aimDistance = $(id).valueAsNumber * Math.hypot(engine.width, engine.height) / 100;
+            else {
+                const p = { x: cue.x, y: cue.y };
+                if (id === 'free-x') p.x = engine.width - engine.radius - $(id).valueAsNumber / 8 * (engine.width - 2 * engine.radius);
+                else p.y = engine.departureY($(id).valueAsNumber);
+                if (valid(cue, p)) Object.assign(cue, p);
+                else say('La posizione è occupata.');
+            }
+            controls();
+        });
+    }
+
     function pointOf(event) {
         const bounds = table.getBoundingClientRect();
         const x = (event.clientX - bounds.left) / bounds.width;
@@ -144,8 +166,11 @@ function createFreePlay(makeEngine, portrait) {
 
     function aimAt(point) {
         const dx = point.x - cue.x, dy = point.y - cue.y;
-        angle = Math.atan2(dy, dx);
-        aimDistance = Math.hypot(dx, dy);
+        const degrees = Math.round(Math.atan2(-dy, -dx) * 1800 / Math.PI) / 10;
+        const diagonal = Math.hypot(engine.width, engine.height);
+        const percent = Math.min(100, Math.round(1000 * Math.hypot(dx, dy) / diagonal) / 10);
+        angle = Math.PI + degrees * Math.PI / 180;
+        aimDistance = percent * diagonal / 100;
         preview = null;
         $('free-shoot').disabled = aimDistance === 0;
         if (!aimFrame) aimFrame = requestAnimationFrame(() => { aimFrame = 0; draw(); });
@@ -325,7 +350,15 @@ function createFreePlay(makeEngine, portrait) {
         container.style.width = (table.width + 40) + 'px';
         container.style.height = (table.height + 40) + 'px';
         $('watermark').style.top = engine.height * 0.75 + 'px';
-        container.querySelectorAll('.diamond').forEach(el => el.remove());
+        container.querySelectorAll('.diamond, .rail-number').forEach(el => el.remove());
+        function number(x, y, value, half) {
+            const el = document.createElement('span');
+            el.className = 'rail-number' + (half ? ' half' : '');
+            el.textContent = value;
+            el.style.left = x + 'px';
+            el.style.top = y + 'px';
+            container.append(el);
+        }
         function diamond(x, y, half) {
             const el = document.createElement('span');
             el.className = 'diamond' + (half ? ' diamond-half' : '');
@@ -334,12 +367,16 @@ function createFreePlay(makeEngine, portrait) {
             container.append(el);
         }
         for (let i = 0; i <= 8; i++) {
-            diamond(15 + i * table.width / 8, 5, i % 2);
-            diamond(15 + i * table.width / 8, table.height + 25, i % 2);
+            const x = engine.radius + i * (table.width - 2 * engine.radius) / 8;
+            diamond(15 + x, 5, i % 2);
+            diamond(15 + x, table.height + 25, i % 2);
+            number(20 + x, table.height + 10, 8 - i, i % 2);
         }
-        for (let i = 1; i < 4; i++) {
-            diamond(5, 15 + i * table.height / 4, i % 2);
-            diamond(table.width + 25, 15 + i * table.height / 4, i % 2);
+        for (let i = 0; i <= 4; i++) {
+            const y = engine.departureY(i * 10);
+            diamond(5, 15 + y, i % 2);
+            diamond(table.width + 25, 15 + y, i % 2);
+            number(i === 0 ? table.width - 12 : table.width + 5, 20 + y, i * 10, i % 2);
         }
     }
     function resize() {
@@ -351,6 +388,7 @@ function createFreePlay(makeEngine, portrait) {
         viewport.style.width = displayWidth * scale + 'px';
         viewport.style.height = displayHeight * scale + 'px';
         const rotation = portrait() ? 'translateX(' + h * scale + 'px) rotate(90deg) ' : '';
+        $('game-container').classList.toggle('portrait', portrait());
         $('game-container').style.transform = rotation + 'scale(' + scale + ')';
         draw();
     }

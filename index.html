@@ -52,17 +52,20 @@
                 </div>
                 <form id="zero-form" class="shot-form">
                     <div class="departure-slider">
-                        <label for="zero-start">Partenza <output id="chosen-start" for="zero-start">—</output></label>
+                        <label for="zero-start">Partenza · corta Nino <output id="chosen-start" for="zero-start">—</output></label>
                         <div class="slider-scale">
                             <span aria-hidden="true">0</span>
                             <input type="range" id="zero-start" min="0" max="40" step="0.5" value="20">
                             <span aria-hidden="true">40</span>
                         </div>
                     </div>
+                    <label class="shot-setting">Direzione <output id="zero-angle-value"></output><input id="zero-angle" type="range" min="-88" max="88" step="0.1" value="0"></label>
+                    <label class="shot-setting">Forza <output id="zero-power-value"></output><input id="zero-power" type="range" min="0" max="100" step="0.1" value="60"></label>
                     <button type="submit" class="primary-button" id="zero-confirm" disabled>Conferma tiro</button>
                     <button type="button" id="zero-retry" hidden>Riprova</button>
                     <span class="diamond-key"><span class="key-mark" aria-hidden="true"></span> Interi <span class="key-mark half" aria-hidden="true"></span> Mezzi</span>
                 </form>
+                <p class="aim-help">Scegli un diamante sulla corta, poi mira sul panno. Il secondo clic conferma il tiro. Puoi anche regolare i cursori e premere Conferma tiro.</p>
                 <div id="zero-result" class="result" role="status"></div>
                 <canvas id="zero-table" aria-label="Tavolo con sponda di partenza, bersaglio e punto di mira" aria-describedby="zero-instructions"></canvas>
             </div>
@@ -80,10 +83,13 @@
                     <button type="button" data-free-piece="jack">+ Pallino</button>
                   </div>
                   <dl class="free-readings" aria-label="Dati del tiro">
-                    <div><dt>Partenza bianca</dt><dd id="free-origin"></dd></div>
-                    <div><dt>Direzione</dt><dd id="free-direction"></dd></div>
-                    <div title="Il 100% corrisponde alla diagonale del panno"><dt>Forza</dt><dd id="free-strength"></dd></div>
+                    <div><dt>Partenza bianca</dt><dd id="free-origin"></dd>
+                      <label>Corta Nino <input type="range" id="free-y" min="0" max="40" step="0.1"></label>
+                      <label>Lunga in diamanti <input type="range" id="free-x" min="0" max="8" step="0.01"></label></div>
+                    <div><dt><label for="free-angle">Direzione</label></dt><dd id="free-direction"></dd><input type="range" id="free-angle" min="-180" max="180" step="0.1"></div>
+                    <div title="Il 100% corrisponde alla diagonale del panno"><dt><label for="free-power">Forza</label></dt><dd id="free-strength"></dd><input type="range" id="free-power" min="0" max="100" step="0.1"></div>
                   </dl>
+                  <button type="button" class="primary-button" id="free-shoot">Tira</button>
                 </div>
                 <div id="free-viewport">
                     <div id="game-container">
@@ -94,7 +100,6 @@
                 <div class="free-shot-controls">
                     <label class="ghost-toggle"><input type="checkbox" id="showGhost"> Traiettoria della boccetta lanciata</label>
                     <label class="ghost-toggle"><input type="checkbox" id="show-hit"> Traiettoria della prima palla colpita</label>
-                    <button type="button" class="primary-button" id="free-shoot">Tira</button>
                     <button type="button" id="free-repeat" hidden>Ripeti posizione</button>
                 </div>
                 <p id="message" role="status"></p>
@@ -163,17 +168,9 @@
             </details>
             <div class="table-panel challenge-panel">
                 <p id="challenge-status" class="table-instructions" role="status"></p>
-                <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
-                <div id="replay-control" class="replay-control" hidden>
-                    <label for="shot-replay">Rivedi il tiro</label>
-                    <input type="range" id="shot-replay" min="0" max="100" step="1" value="100" aria-label="Avanzamento del tiro">
-                    <output id="replay-value" for="shot-replay"></output>
-                    <button type="button" id="replay-rail">Prima sponda</button>
-                    <button type="button" id="replay-contact">Primo contatto</button>
-                </div>
-                <p id="shot-reading" class="shot-reading" hidden></p>
+                <p class="aim-help">Regola i cursori e premi Tira, oppure scegli la partenza sulla corta, mira sul panno e clicca per tirare. Su touch regola la mira e solleva il dito.</p>
                 <div class="challenge-controls">
-                    <label>Partenza <output id="match-position-value"></output>
+                    <label>Partenza · corta Nino <output id="match-position-value"></output>
                         <input type="range" id="match-position" min="0" max="40" step="0.5" value="20"></label>
                     <label>Direzione <output id="match-angle-value"></output>
                         <input type="range" id="match-angle" min="-88" max="88" step="0.1" value="0"></label>
@@ -186,6 +183,15 @@
                         <button type="button" class="primary-button" id="match-shoot">Tira</button>
                     </div>
                 </div>
+                <canvas id="challenge-table" aria-label="Tavolo con boccino, boccette e castello"></canvas>
+                <div id="replay-control" class="replay-control" hidden>
+                    <label for="shot-replay">Rivedi il tiro</label>
+                    <input type="range" id="shot-replay" min="0" max="100" step="1" value="100" aria-label="Avanzamento del tiro">
+                    <output id="replay-value" for="shot-replay"></output>
+                    <button type="button" id="replay-rail">Prima sponda</button>
+                    <button type="button" id="replay-contact">Primo contatto</button>
+                </div>
+                <p id="shot-reading" class="shot-reading" hidden></p>
             </div>
             <details id="match-rules" class="game-settings" hidden>
                 <summary>Regole della sfida digitale</summary>
@@ -199,6 +205,7 @@
 <footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
 <script src="free-play.js"></script>
+<script src="rail-aim.js"></script>
 <script src="challenge-engine.js"></script>
 <script src="challenge-ui.js"></script>
 <script>
@@ -316,6 +323,8 @@ function checkCollision(ball1, ball2) {
     const table = byId('zero-table');
     const ctx = table.getContext('2d');
     const start = byId('zero-start');
+    const zeroAngle = byId('zero-angle'), zeroPower = byId('zero-power');
+    let calibrated = true;
     const chosenStart = byId('chosen-start');
     const confirm = byId('zero-confirm');
     const retry = byId('zero-retry');
@@ -412,8 +421,9 @@ function checkCollision(ball1, ball2) {
         const ball = new Ball(tableWidth - radius, startY(value), BALL_DIAMETER, 'white');
         const dx = zeroB.x - ball.x;
         const dy = zeroB.y - ball.y;
-        const distance = Math.hypot(dx, dy);
-        ball.applyForce(practiceSpeed * dx / distance, practiceSpeed * dy / distance);
+        const speed = practiceSpeed * zeroPower.valueAsNumber / 60;
+        const heading = calibrated ? Math.atan2(dy, dx) : Math.PI + zeroAngle.valueAsNumber * Math.PI / 180;
+        ball.applyForce(speed * Math.cos(heading), speed * Math.sin(heading));
         const path = [{ x: ball.x, y: ball.y }];
         const bounces = [];
         const limit = technique.id === 'probe' || technique.id === 'low' ? 4 : 3;
@@ -541,6 +551,12 @@ function checkCollision(ball1, ball2) {
             ], coral, 3, [12, 9]);
         }
 
+        if (!shot && departure !== null) {
+            const heading = Math.PI + zeroAngle.valueAsNumber * Math.PI / 180;
+            const size = 22 + zeroPower.valueAsNumber;
+            const launch = { x: tableWidth - radius, y: startY(departure) };
+            trace([launch, {x: launch.x + size * Math.cos(heading), y: launch.y + size * Math.sin(heading)}], mint, 2, [6, 4]);
+        }
         mark(zeroB.x, zeroB.y, 9, mint);
         drawLabel('0 B', zeroB.x, tableHeight + 29, mint);
         if (departure !== null) {
@@ -572,11 +588,18 @@ function checkCollision(ball1, ball2) {
         start.classList.toggle('has-choice', value !== null);
         chosenStart.textContent = value === null ? '—' : format.format(value);
         start.setAttribute('aria-valuetext', value === null ? 'Nessuna partenza scelta' : format.format(value));
-        confirm.disabled = value === null;
+        if (calibrated) zeroAngle.value = Math.atan2(startY(value ?? 20) - zeroB.y, tableWidth - radius - zeroB.x) * 180 / Math.PI;
+        zeroAngle.disabled = zeroPower.disabled = value === null;
+        byId('zero-angle-value').value = value === null ? '—' : format.format(zeroAngle.valueAsNumber) + '°';
+        byId('zero-power-value').value = format.format(zeroPower.valueAsNumber) + '%';
+        confirm.disabled = value === null || zeroPower.valueAsNumber === 0;
         drawTable();
     }
 
     function reset() {
+        cancelSchoolAim();
+        calibrated = true;
+        zeroPower.value = 60;
         shot = null;
         start.disabled = false;
         confirm.hidden = false;
@@ -671,21 +694,31 @@ function checkCollision(ball1, ball2) {
         result.replaceChildren(count, selectedText, observedText);
     }
 
-    table.addEventListener('click', event => {
-        if (shot) return;
-        const bounds = table.getBoundingClientRect();
-        const screenX = (event.clientX - bounds.left) * table.width / bounds.width - margin;
-        const screenY = (event.clientY - bounds.top) * table.height / bounds.height - margin;
-        const x = boardPortrait ? screenY : screenX;
-        const y = boardPortrait ? tableHeight - screenX : screenY;
-        if (x < tableWidth - 35 || y < -12 || y > tableHeight + 12) return;
-        const value = 40 * (1 - (y - radius) / shortRail);
-        const nearestDiamond = 10 * Math.round(value / 10);
-        const selected = Math.abs(value - nearestDiamond) < 0.75 ? nearestDiamond : Math.round(value * 2) / 2;
-        selectDeparture(Math.max(0, Math.min(40, selected)));
+    const cancelSchoolAim = bindRailAim(table, {
+        width: tableWidth, height: tableHeight, available: () => !exercise.hidden && !shot,
+        pointOf(event) {
+            const bounds = table.getBoundingClientRect();
+            const x = (event.clientX - bounds.left) * table.width / bounds.width - margin;
+            const y = (event.clientY - bounds.top) * table.height / bounds.height - margin;
+            return boardPortrait ? {x: y, y: tableHeight - x} : {x, y};
+        },
+        pickStart(y) {
+            const value = engine.departureValue(y);
+            const nearest = 10 * Math.round(value / 10);
+            selectDeparture(Math.max(0, Math.min(40, Math.abs(value - nearest) < 0.75 ? nearest : Math.round(value * 2) / 2)));
+        },
+        origin: () => departure === null ? null : engine.departure(startY(departure)),
+        aim(degrees, strength) {
+            calibrated = false;
+            zeroAngle.value = degrees;
+            zeroPower.value = strength;
+            selectDeparture(departure);
+        },
+        fire: () => confirm.click()
     });
-
-    start.addEventListener('input', () => selectDeparture(start.valueAsNumber));
+    zeroAngle.addEventListener('input', () => { cancelSchoolAim(); calibrated = false; selectDeparture(departure); });
+    zeroPower.addEventListener('input', () => { cancelSchoolAim(); selectDeparture(departure); });
+    start.addEventListener('input', () => { cancelSchoolAim(); selectDeparture(start.valueAsNumber); });
     start.addEventListener('click', () => {
         if (departure === null) selectDeparture(start.valueAsNumber);
     });
@@ -695,7 +728,7 @@ function checkCollision(ball1, ball2) {
         if (shot || departure === null) return;
         scoreShot(departure);
         drawTable();
-        start.disabled = true;
+        start.disabled = zeroAngle.disabled = zeroPower.disabled = true;
         confirm.hidden = true;
         retry.hidden = false;
         retry.focus({ preventScroll: true });
@@ -707,6 +740,7 @@ function checkCollision(ball1, ball2) {
     });
 
     function switchMode(mode) {
+        cancelSchoolAim();
         const school = mode === 'school' || mode === 'practice';
         const free = mode === 'free';
         const challengeMode = ['practice', 'local', 'ai'].includes(mode);

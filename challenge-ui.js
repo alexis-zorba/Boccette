@@ -97,6 +97,7 @@ function createBoccetteChallenge(engine, portrait) {
     }
 
     function setActive(state) {
+        cancelAim();
         search = null;
         active = state;
         states.set(state.mode, state);
@@ -181,7 +182,7 @@ function createBoccetteChallenge(engine, portrait) {
     function readShot() {
         return {
             y: engine.departureY(active.inputs[0]),
-            angle: Math.PI - active.inputs[1] * Math.PI / 180,
+            angle: Math.PI + active.inputs[1] * Math.PI / 180,
             power: active.inputs[2]
         };
     }
@@ -331,7 +332,7 @@ function createBoccetteChallenge(engine, portrait) {
         if (canPlay() && !replay) {
             const action = readShot();
             const start = engine.departure(action.y);
-            const handle = { x: start.x + Math.cos(action.angle) * 112, y: start.y + Math.sin(action.angle) * 112 };
+            const handle = { x: start.x + Math.cos(action.angle) * (22 + action.power * 1.8), y: start.y + Math.sin(action.angle) * (22 + action.power * 1.8) };
             const team = active.team ?? 'white';
             line([start, handle], palette[team], 3, true);
             circle(start.x, start.y, radius, palette[team], true);
@@ -407,6 +408,7 @@ function createBoccetteChallenge(engine, portrait) {
     }
 
     function shoot(action, team, error = null, range = null) {
+        cancelAim();
         const outcome = engine.run(active.objects, action, team, true);
         active.animation = { outcome, team, error, range, started: performance.now(), frame: null };
         active.note = '';
@@ -464,30 +466,35 @@ function createBoccetteChallenge(engine, portrait) {
         refresh();
     }
 
-    table.addEventListener('click', event => {
-        if (active.animation || active.ended || aiTurn()) return;
-        search = null;
+    function pointOf(event) {
         const box = table.getBoundingClientRect();
         const x = (event.clientX - box.left) * table.width / box.width - margin;
         const y = (event.clientY - box.top) * table.height / box.height - margin;
-        const point = portrait() ? { x: y, y: height - x } : { x, y };
-        if (active.place) {
-            placement(point);
-            return;
-        }
-        if (point.y < -10 || point.y > height + 10 || point.x < 0 || point.x > width + 16) return;
-        if (point.x > width - 32) {
-            active.inputs[0] = Math.max(0, Math.min(40, Math.round(engine.departureValue(point.y) * 2) / 2));
-        } else {
-            const start = engine.departure(readShot().y);
-            active.inputs[1] = Math.max(-88, Math.min(88, Math.round(Math.atan2(point.y - start.y, start.x - point.x) * 1800 / Math.PI) / 10));
-        }
-        active.outcome = null;
-        active.note = '';
-        refresh();
+        return portrait() ? { x: y, y: height - x } : { x, y };
+    }
+    const cancelAim = bindRailAim(table, {
+        width, height, pointOf, available: () => visible && canPlay(),
+        pickStart(y) {
+            active.inputs[0] = Math.max(0, Math.min(40, Math.round(engine.departureValue(y) * 2) / 2));
+            active.outcome = null;
+            active.note = '';
+            refresh();
+        },
+        origin: () => engine.departure(readShot().y),
+        aim(degrees, strength) {
+            active.inputs[1] = Math.round(degrees * 10) / 10;
+            active.inputs[2] = Math.round(strength * 2) / 2;
+            active.outcome = null;
+            refresh();
+        },
+        fire: () => $('match-shoot').click()
+    });
+    table.addEventListener('click', event => {
+        if (active.place && !active.animation) placement(pointOf(event));
     });
 
     controls.forEach((input, i) => input.addEventListener('input', () => {
+        cancelAim();
         active.inputs[i] = input.valueAsNumber;
         active.outcome = null;
         active.note = '';
@@ -513,7 +520,8 @@ function createBoccetteChallenge(engine, portrait) {
                 if (step.done) {
                     search = null;
                     if (step.value) {
-                        active.inputs = step.value.inputs;
+                        const [position, direction, power] = step.value.inputs;
+                        active.inputs = [position, -direction, power];
                         shoot(step.value.action, 'white');
                     } else {
                         active.note = 'Nessun tiro a punto trovato per questo obiettivo. Puoi provare a mano o cambiare la disposizione.';
@@ -541,6 +549,7 @@ function createBoccetteChallenge(engine, portrait) {
     $('replay-rail').addEventListener('click', () => seek(active.outcome.moments.rail));
     $('replay-contact').addEventListener('click', () => seek(active.outcome.moments.contact));
     function resetPractice() {
+        cancelAim();
         search = null;
         active.place = null;
         active.note = '';
@@ -554,6 +563,7 @@ function createBoccetteChallenge(engine, portrait) {
     });
     $('move-target').addEventListener('click', () => {
         search = null;
+        cancelAim();
         active.place = active.place === 'target' ? null : 'target';
         active.outcome = null;
         active.note = '';
@@ -562,6 +572,7 @@ function createBoccetteChallenge(engine, portrait) {
     edit.querySelectorAll('[data-place]').forEach(button => button.addEventListener('click', () => {
         search = null;
         active.outcome = null;
+        cancelAim();
         active.place = active.place === button.dataset.place ? null : button.dataset.place;
         active.note = '';
         refresh();
@@ -604,6 +615,7 @@ function createBoccetteChallenge(engine, portrait) {
             setActive(states.get(mode) ?? (mode === 'practice' ? freshPractice(0) : freshMatch(mode)));
         },
         close() {
+        cancelAim();
             visible = false;
             search = null;
             clearTimeout(pending);
