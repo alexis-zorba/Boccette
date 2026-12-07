@@ -35,7 +35,13 @@
     <section class="workspace" aria-label="Tavolo di allenamento">
         <section id="zero-exercise" class="board-content" aria-labelledby="zero-title">
             <div class="lesson-intro">
-                <h2 id="zero-title"></h2>
+                <div class="lesson-heading">
+                    <h2 id="zero-title"></h2>
+                    <button id="school-guide" class="guide-open" type="button" aria-haspopup="dialog" aria-controls="technique-dialog">
+                        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4.2 5.7 4 2.5 4.8v14c3.2-.8 6.5-.6 9.5 1.2 3-1.8 6.3-2 9.5-1.2v-14C18.3 4 15 4.2 12 6Zm0 0v14"/></svg>
+                        Guida illustrata
+                    </button>
+                </div>
                 <p id="technique-description"></p>
             </div>
             <div class="table-panel">
@@ -45,7 +51,6 @@
                     <span id="exercise-prompt"></span>
                 </div>
                 <div id="exercise-choices" class="exercise-choices" role="group" aria-label="Scegli un esercizio"></div>
-                <button type="button" class="guide-open" id="school-guide" aria-haspopup="dialog">Guida illustrata</button>
                 <form id="zero-form" class="shot-form">
                     <div class="departure-slider">
                         <label for="zero-start">Partenza · corta Nino <output id="chosen-start" for="zero-start">—</output></label>
@@ -126,7 +131,13 @@
         </section>
         <section id="challenge" class="board-content" aria-labelledby="challenge-title" hidden>
             <div class="lesson-intro">
-                <h2 id="challenge-title"></h2>
+                <div class="lesson-heading">
+                    <h2 id="challenge-title"></h2>
+                    <button id="practice-guide" class="guide-open" type="button" aria-haspopup="dialog" aria-controls="technique-dialog" hidden>
+                        <svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" aria-hidden="true"><path d="M12 6C9 4.2 5.7 4 2.5 4.8v14c3.2-.8 6.5-.6 9.5 1.2 3-1.8 6.3-2 9.5-1.2v-14C18.3 4 15 4.2 12 6Zm0 0v14"/></svg>
+                        Guida illustrata
+                    </button>
+                </div>
                 <p id="challenge-description"></p>
             </div>
             <div class="table-panel challenge-panel">
@@ -148,7 +159,6 @@
                     <label>Forza <output id="match-power-value"></output>
                         <input type="range" id="match-power" min="0" max="100" step="0.5" value="30"></label>
                     <div class="challenge-actions">
-                        <button type="button" id="practice-guide" aria-haspopup="dialog" hidden>Guida illustrata</button>
                         <button type="button" id="route-help">Suggerisci tiro</button>
                         <button type="button" id="repeat-route" hidden>Riprova</button>
                         <button type="button" id="next-hand" hidden>Prossima mano</button>
@@ -661,6 +671,7 @@ function checkCollision(ball1, ball2) {
         button.addEventListener('click', () => {
             switchMode('school');
             setTechnique(item);
+            byId('school-guide').closest('.lesson-intro').scrollIntoView({block: 'nearest'});
         });
         byId('techniques').append(button);
         return button;
@@ -812,7 +823,10 @@ function checkCollision(ball1, ball2) {
     freeMode.addEventListener('click', () => switchMode('free'));
     localMode.addEventListener('click', () => switchMode('local'));
     aiMode.addEventListener('click', () => switchMode('ai'));
-    practiceMode.addEventListener('click', () => switchMode('practice'));
+    practiceMode.addEventListener('click', () => {
+        switchMode('practice');
+        byId('practice-guide').closest('.lesson-intro').scrollIntoView({block: 'nearest'});
+    });
     function updateOrientation() {
         rotate.setAttribute('aria-pressed', boardPortrait);
         if (shot) scoreShot(departure);

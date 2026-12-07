@@ -193,7 +193,22 @@ input[type="number"] {
 .result strong { display: block; color: var(--mint); }
 .site-footer { color: var(--muted); text-align: center; padding: .4rem 1rem 1.5rem; font-size: .8rem; }
 .rules-link { align-self: center; padding: .45rem .65rem; font-size: .84rem; color: var(--mint); }
-.guide-open { margin: .35rem .85rem; }
+.lesson-heading { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .55rem 1rem; }
+.guide-open {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: .5rem;
+    min-height: 44px;
+    padding: .55rem 1rem;
+    border-radius: 999px;
+    border-color: var(--diamond-full);
+    background: var(--diamond-full);
+    color: #242014;
+    font-weight: 700;
+}
+.guide-open:hover { border-color: #ffe2a2; background: #ffe2a2; }
+.guide-open:active { background: #e2b45c; }
 #technique-dialog { width: min(40rem, 94vw); max-height: 88dvh; padding: 1.1rem; color: var(--text); background: var(--panel); border: 1px solid var(--line); border-radius: 14px; }
 #technique-dialog::backdrop { background: #04100bce; }
 .guide-heading { display: flex; justify-content: space-between; align-items: start; gap: .75rem; }

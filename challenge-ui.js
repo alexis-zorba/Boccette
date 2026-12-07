@@ -130,7 +130,9 @@ function createBoccetteChallenge(engine, portrait) {
         button.type = 'button';
         button.textContent = scenario.name;
         button.addEventListener('click', () => {
-            if (!active.animation) setActive(freshPractice(i));
+            if (active.animation) return;
+            setActive(freshPractice(i));
+            $('practice-guide').closest('.lesson-intro').scrollIntoView({block: 'nearest'});
         });
         choices.append(button);
         return button;
