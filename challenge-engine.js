@@ -61,7 +61,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         const track = capture ? [{ x: cue.x, y: cue.y }] : [];
         const push = speed(action.power);
         cue.applyForce(Math.cos(action.angle) * push, Math.sin(action.angle) * push);
-        let missedJack = distance(cue, jack);
+        let missedJack = jack ? distance(cue, jack) : Infinity;
         const moments = {};
 
         const freeShot = Boolean(action.start);
@@ -96,7 +96,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
                     }
                 });
             }
-            missedJack = Math.min(missedJack, distance(cue, jack));
+            if (jack) missedJack = Math.min(missedJack, distance(cue, jack));
             const firstRail = capture && bounces.length && moments.rail === undefined;
             const firstContact = capture && contacts.size && moments.contact === undefined;
             if (capture && (step % (freeShot ? 5 : 20) === 0 || railEvent || firstRail || firstContact)) {

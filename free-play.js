@@ -8,11 +8,7 @@ function createFreePlay(makeEngine, portrait) {
     const colors = { white: '#fff3d4', red: '#ef796f', jack: getComputedStyle(table).getPropertyValue('--pallino').trim() };
     const names = { white: 'una bianca', red: 'una rossa', jack: 'il pallino' };
     let engine = makeEngine({});
-    let pieces = [
-        { team: 'white', x: 875, y: 180 },
-        { team: 'red', x: 655, y: 180 },
-        { team: 'jack', x: 345, y: 285 }
-    ];
+    let pieces = [{ team: 'white', x: 875, y: 180 }];
     let cue = pieces[0], angle = Math.PI;
     let visible = false, armed = null, gesture = null, choosingAim = false;
     let preview = null, last = null, playing = null, raf = 0;
@@ -109,6 +105,7 @@ function createFreePlay(makeEngine, portrait) {
         const busy = Boolean(playing);
         for (const button of rack) {
             const team = button.dataset.freePiece;
+            if (team === 'jack') button.textContent = pieces.some(b => b.team === 'jack') ? 'Sposta pallino' : '+ Pallino';
             button.disabled = busy || (team !== 'jack' && pieces.filter(b => b.team === team).length >= 4);
             button.setAttribute('aria-pressed', String(armed === team));
         }
@@ -158,8 +155,9 @@ function createFreePlay(makeEngine, portrait) {
         const origin = event.currentTarget;
         const point = pointOf(event);
         const team = origin.dataset.freePiece ?? armed;
-        const ball = team === 'jack' ? pieces.find(p => p.team === 'jack') : team ? { team } : nearest(point);
-        gesture = { id: event.pointerId, origin, ball, fresh: !!team && team !== 'jack', rackTeam: origin.dataset.freePiece,
+        const existing = team === 'jack' ? pieces.find(p => p.team === 'jack') : null;
+        const ball = team ? existing ?? { team } : nearest(point);
+        gesture = { id: event.pointerId, origin, ball, fresh: !!team && !existing, rackTeam: origin.dataset.freePiece,
             placing: Boolean(team), x: event.clientX, y: event.clientY, moved: false };
         origin.setPointerCapture(event.pointerId);
         event.preventDefault();
@@ -183,8 +181,8 @@ function createFreePlay(makeEngine, portrait) {
         if (g.rackTeam && !g.moved) { arm(g.rackTeam); return; }
         if (!g.placing && g.ball && g.moved && document.elementFromPoint(event.clientX, event.clientY)?.closest('.free-rack')) {
             const otherWhite = pieces.find(b => b !== g.ball && b.team === 'white');
-            if (g.ball.team === 'jack' || (g.ball === cue && !otherWhite)) {
-                say('Sul tavolo servono il pallino e almeno una bianca da tirare.');
+            if (g.ball === cue && !otherWhite) {
+                say('Sul tavolo serve almeno una bianca da tirare.');
             } else {
                 invalidate();
                 pieces = pieces.filter(b => b !== g.ball);
@@ -237,10 +235,10 @@ function createFreePlay(makeEngine, portrait) {
         preview = null;
         last = data;
         const hit = data.result.contacts[0];
-        const accosto = engine.measure(pieces);
+        const accosto = pieces.some(p => p.team === 'jack') ? engine.measure(pieces) : null;
         say((hit ? 'Hai colpito ' + names[hit.team] + '.' : 'Nessuna palla colpita.') +
             ' Birilli a favore ' + data.result.points.white + ', contro ' + data.result.points.red +
-            '. Accosto in questa posizione (bianco–rosso) ' + accosto.white + '–' + accosto.red + '.');
+            '.' + (accosto ? ' Accosto in questa posizione (bianco–rosso) ' + accosto.white + '–' + accosto.red + '.' : ''));
         controls();
     }
     $('free-shoot').addEventListener('click', () => {
