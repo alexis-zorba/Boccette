@@ -26,7 +26,7 @@ function createBoccetteChallenge(engine, portrait) {
         {
             id: 'bank', name: 'Specchio a una sponda',
             description: 'Passa di fianco alle rosse. Tocca prima una sponda lunga, poi il boccino, e lascia la bianca a punto.',
-            objects: [{ team: 'jack', x: 360, y: 253 }, { team: 'red', x: 688, y: 253 }, { team: 'red', x: 694, y: 284 }]
+            objects: [{ team: 'jack', x: 240, y: 175 }, { team: 'red', x: 688, y: 253 }, { team: 'red', x: 694, y: 284 }]
         },
         {
             id: 'short', name: 'Ritorno di corta',
@@ -41,7 +41,7 @@ function createBoccetteChallenge(engine, portrait) {
         {
             id: 'pins', name: 'Linea del castello',
             description: 'Spingi la rossa sui birilli. I birilli abbattuti dalla bianca danno punti all’avversario.',
-            objects: [{ team: 'jack', x: 429, y: 158 }, { team: 'red', x: 663, y: 277 }]
+            objects: [{ team: 'jack', x: 429, y: 158 }, { team: 'red', x: 448, y: 252 }]
         },
         {
             id: 'custom', name: 'Leggi il tavolo',
@@ -49,29 +49,6 @@ function createBoccetteChallenge(engine, portrait) {
             objects: [{ team: 'jack', x: 400, y: 280 }]
         }
     ];
-    const tutorials = {
-        straight: ['Trova il pallino blu. Fai scorrere Partenza finché fra la bianca e il pallino c’è un corridoio libero.',
-            'Tocca il panno appena davanti al boccino per orientare la bianca. Abbassa la forza per farla arrivare quasi ferma.',
-            'Premi Tira e leggi la distanza tra i centri. Se ti fermi corto, aumenta un poco la forza. Suggerisci tiro gioca un esempio che puoi rivedere con il cursore.'],
-        approach: ['Individua la rossa più vicina al boccino. Per prendere il punto devi fermare la tua bianca ancora più vicino.',
-            'Scegli una partenza che lasci libero un lato del boccino. Mira a quel lato e riduci la forza. Se la strada è chiusa, prova una sponda.',
-            'Confronta le due distanze finali. A panno libero il traguardo dell’esercizio è entro 10 cm dal boccino.'],
-        contact: ['Segui con lo sguardo la linea dalla tua partenza al pallino blu. Le altre boccette e il castello devono restare fuori dal percorso.',
-            'Tocca il boccino per mirare al centro. Regola la forza perché la bianca lo raggiunga appena e si fermi vicino.',
-            'Dopo il tiro controlla sia il primo contatto sia chi ha la boccetta più vicina al boccino.'],
-        bank: ['Scegli una delle due sponde lunghe. Immagina un boccino dietro la sponda, alla stessa distanza dal bordo del boccino vero.',
-            'Guarda dalla partenza verso il boccino immaginario. La linea taglia la lunga vicino al diamante di mira. Per esempio, se partenza e boccino distano ugualmente dalla lunga e li separano 4½ intervalli lungo il bordo, conta 2 intervalli dal tuo angolo. Su questo tavolo la bianca copre i restanti 2½ dopo la battuta.',
-            'Prova il tiro. La sponda rallenta la bianca. Con Suggerisci tiro osserva il pallino numerato 1 e leggi la battuta effettiva in intervalli fra diamanti.'],
-        short: ['Guarda la sponda corta di fronte alla tua partenza. Immagina un secondo boccino oltre quel bordo, alla stessa profondità del primo.',
-            'Sposta la partenza di lato finché la linea verso il boccino immaginario passa accanto a quello vero. Mira al punto in cui quella linea attraversa la corta.',
-            'La bianca deve oltrepassare il boccino e toccarlo tornando verso di te. Dopo il tiro leggi il riferimento della corta sulla scala da 0 a 40.'],
-        double: ['Scegli da quale lato vuoi arrivare al boccino. La sponda che lo precede sarà la seconda. Cerca una prima sponda raggiungibile senza urtare il gruppo.',
-            'Immagina il boccino riflesso oltre la seconda sponda. Rifletti questa immagine oltre la prima. La linea dalla partenza all’ultima immagine indica dove mirare sulla prima sponda.',
-            'Premi Suggerisci tiro per vedere un esempio giocato. Segui i segni 1 e 2 sul panno, poi riprova mirando al primo riferimento.'],
-        pins: ['Individua il bersaglio cerchiato e scegli un birillo. Immagina la linea che unisce il centro del bersaglio a quel birillo.',
-            'Prolunga la linea dietro il bersaglio. Immagina lì una bianca che lo sfiora. Mira al centro della bianca immaginaria per spingere il bersaglio lungo la linea.',
-            'Premi Suggerisci tiro, poi Primo contatto. Guarda da che lato la bianca tocca il bersaglio. Porta il cursore fino in fondo e segui la sua traccia colorata fino ai birilli.']
-    };
     let active = null;
     let visible = false;
     let pending = 0;
@@ -128,13 +105,6 @@ function createBoccetteChallenge(engine, portrait) {
     function updateTutorial() {
         const custom = scenarios[active.index].id === 'custom';
         const select = $('pin-target');
-        const steps = [...tutorials[goal()]];
-        if (custom) steps[0] = 'Disponi boccino e boccette sul panno. ' + steps[0];
-        const list = $('tutorial-steps');
-        if (list.dataset.key !== steps[0]) {
-            list.replaceChildren(...steps.map(step => Object.assign(document.createElement('li'), { textContent: step })));
-            list.dataset.key = steps[0];
-        }
         const choose = custom && goal() === 'pins';
         $('target-control').hidden = $('move-target').hidden = !choose;
         if (choose) {
@@ -171,7 +141,7 @@ function createBoccetteChallenge(engine, portrait) {
         const scenario = practice ? scenarios[active.index] : null;
         choices.hidden = !practice;
         edit.hidden = scenario?.id !== 'custom';
-        $('practice-tutorial').hidden = !practice;
+        $('practice-guide').hidden = !practice;
         if (practice) updateTutorial();
         $('route-help').hidden = !practice;
         $('repeat-route').hidden = !practice || !active.outcome;
@@ -383,6 +353,7 @@ function createBoccetteChallenge(engine, portrait) {
     function outcomeText(outcome) {
         const objective = goal();
         const result = engine.practiceResult(outcome, objective, targetIndex());
+        if (outcome.foul) return 'Boccetta bruciata. ' + outcome.foul;
         const first = outcome.contacts[0];
         const cm = value => format.format(value / 4) + ' cm';
         const firstContact = !first ? 'Nessun contatto.' : 'Primo contatto con ' +
@@ -419,7 +390,7 @@ function createBoccetteChallenge(engine, portrait) {
             active.ended = last || Boolean(active.winner);
             if (result.approach) active.note += ' Accosto: ' + result.approach.white + '–' + result.approach.red + '.';
             if (active.winner) active.note += ' Vince ' + name(active.winner) + '.';
-            if (!active.ended) active.team = engine.nextTeam(active.objects, active.remaining, team);
+            if (!active.ended) active.team = engine.nextTeam(active.objects, active.remaining, team, outcome.foul);
         }
         refresh();
         scheduleOpponent();
@@ -534,6 +505,27 @@ function createBoccetteChallenge(engine, portrait) {
     $('match-shoot').addEventListener('click', () => {
         const action = readShot();
         if (canPlay() && engine.canLaunch(active.objects, action.y, action.long)) shoot(action, active.team ?? 'white');
+    });
+    $('practice-guide').addEventListener('click', () => {
+        const id = goal();
+        const sample = scenarios.find(scenario => scenario.id === id);
+        const objects = sample?.objects ?? [{ team: 'jack', x: 370, y: 185 }, { team: 'red', x: 445, y: 220 }];
+        const settings = { straight: [15, 0.2, 19.5], bank: [5, 38, 27.5], short: [2.5, 6.6, 36],
+            double: [12.5, -16.2, 37.5], pins: [27.5, -2.4, 43.5], approach: [35, -6.8, 20], contact: [22.5, -25.9, 39] };
+        const [position, direction, power] = settings[id];
+        const y = engine.departureY(position), start = engine.departure(y);
+        const trial = engine.run(objects, { y, angle: Math.PI + direction * Math.PI / 180, power }, 'white', true);
+        const first = trial.contacts[0], rails = first ? trial.bounces.slice(0, first.rails) : trial.bounces;
+        const contact = first ? trial.frames[trial.moments.contact].objects.at(-1) : trial.objects.at(-1);
+        const target = id === 'pins' ? objects[1] : objects[0];
+        const route = [start, ...rails, contact];
+        openTechniqueGuide(id, sample?.name ?? (id === 'approach' ? 'Leggi il tavolo · Accostare' : 'Leggi il tavolo · Colpire il boccino'), {
+            start, target, objects, route, aiming: route.slice(0, 2), marks: rails.map((hit, i) => ({ ...hit, label: String(i + 1) })),
+            construction: id === 'pins' ? [contact, target, pins[0]] : [],
+            targetPath: id === 'pins' ? trial.frames.map(f => f.objects[1]) : [],
+            reading: 'Partenza sulla corta ' + format.format(position) + ', lunga 40. Direzione ' + format.format(direction) +
+                '°, forza ' + format.format(power) + '%.'
+        });
     });
     $('route-help').addEventListener('click', () => {
         if (!canPlay()) return;

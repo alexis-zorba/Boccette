@@ -21,6 +21,7 @@
         <button type="button" id="close-exercise" aria-pressed="false">Gioco libero</button>
         <button type="button" id="open-local" aria-pressed="false">Sfida locale</button>
         <button type="button" id="open-ai" aria-pressed="false">Sfida AI</button>
+        <a class="rules-link" href="regolamento.html" target="_blank" rel="noopener">Regolamento ↗</a>
     </nav>
 </header>
 <main id="training">
@@ -44,6 +45,7 @@
                     <span id="exercise-prompt"></span>
                 </div>
                 <div id="exercise-choices" class="exercise-choices" role="group" aria-label="Scegli un esercizio"></div>
+                <button type="button" class="guide-open" id="school-guide" aria-haspopup="dialog">Guida illustrata</button>
                 <form id="zero-form" class="shot-form">
                     <div class="departure-slider">
                         <label for="zero-start">Partenza · corta Nino <output id="chosen-start" for="zero-start">—</output></label>
@@ -146,6 +148,7 @@
                     <label>Forza <output id="match-power-value"></output>
                         <input type="range" id="match-power" min="0" max="100" step="0.5" value="30"></label>
                     <div class="challenge-actions">
+                        <button type="button" id="practice-guide" aria-haspopup="dialog" hidden>Guida illustrata</button>
                         <button type="button" id="route-help">Suggerisci tiro</button>
                         <button type="button" id="repeat-route" hidden>Riprova</button>
                         <button type="button" id="next-hand" hidden>Prossima mano</button>
@@ -155,7 +158,7 @@
                 <div class="table-help" aria-label="Aiuto sui comandi">
                     <button type="button" class="tip-trigger" data-tip="Il primo tocco nella tua metà sceglie la partenza. Con il secondo scegli dove mirare e rilasci per tirare. Aumenta la distanza del puntatore dalla boccia per dare più forza.">Mira</button>
                     <button type="button" class="tip-trigger" data-tip="Il centro della boccia si legge sulla corta da 0 a 40. Sulla lunga parti da 40 al bordo, passi per 60 e raggiungi 80 sulla mezzeria. Evita bocce e birilli nella posizione di partenza.">Coordinate</button>
-                    <button type="button" class="tip-trigger" data-tip="Nelle sfide puoi bocciare direttamente solo una biglia interamente oltre la mezzeria. Per un accosto di ritorno nella tua metà passa dalla corta opposta.">Mezzeria</button>
+                    <button type="button" class="tip-trigger" data-tip="Una prima battuta sulla lunga deve cadere dalla mezzeria in avanti. Puoi bocciare direttamente una biglia interamente nel quadrato superiore. Per un accosto di ritorno nella tua metà passa dalla corta opposta.">Mezzeria</button>
                 </div>
                 <div id="replay-control" class="replay-control" hidden>
                     <label for="shot-replay">Rivedi il tiro</label>
@@ -182,10 +185,7 @@
                     <select id="pin-target"></select></label>
                 <button type="button" id="move-target" hidden>Sposta bersaglio</button>
             </div>
-            <details id="practice-tutorial" class="game-settings tutorial">
-                <summary>Tutorial sul tavolo</summary>
-                <ol id="tutorial-steps"></ol>
-            </details>
+
             <div class="match-bar" id="match-bar" hidden>
                 <div class="match-options">
                     <label>Traguardo nuova sfida <select id="match-goal"><option>11</option><option>21</option><option>31</option><option>41</option><option selected>51</option></select></label>
@@ -208,8 +208,9 @@
             </details>
             <details id="match-rules" class="game-settings" hidden>
                 <summary>Regole della sfida digitale</summary>
+                <p>Se la prima cosa che tocchi è una sponda lunga, mira dalla mezzeria in avanti. <a href="regolamento.html#mezzeria" target="_blank" rel="noopener">Leggi la regola e le fonti</a>.</p>
                 <p>Quattro boccette a testa sul tavolo senza buche. Gioca chi è più lontano dal pallino, finché ha boccette.</p>
-                <p>A fine mano conta le tue boccette più vicine al pallino della migliore avversaria. Una vale 2 punti, due valgono 3, tre valgono 5 e quattro valgono 8. Se le due migliori sono equidistanti, nessuno segna l’accosto. <a href="https://www.fibis.it/media/media/news/1439/attach/regolamento_tecnico_di_gioco_5_birilli.pdf#page=8">Regolamento FIBiS, art. 12</a></p>
+                <p>A fine mano conta le tue boccette più vicine al pallino della migliore avversaria. Una vale 2 punti, due valgono 3, tre valgono 5 e quattro valgono 8. Se le due migliori sono equidistanti, nessuno segna l’accosto. <a href="regolamento.html#accosto" target="_blank" rel="noopener">Tabella e fonti dell’accosto</a></p>
                 <p>Se bocci direttamente una biglia che tocca la mezzeria o è nella tua metà, la tua boccetta è bruciata. Le altre tornano al loro posto e i punti di birillo vanno all’avversario.</p>
                 <p>Nella sfida digitale il castello usa un conteggio semplificato. Ogni bianco vale 2 punti, il rosso vale 4 o 5 se cade da solo. I birilli abbattuti da una tua boccetta danno punti all’avversario. Il gioco piazza il pallino a inizio mano.</p>
             </details>
@@ -226,6 +227,14 @@
 <footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
 <script src="free-play.js"></script>
+<dialog id="technique-dialog" aria-labelledby="guide-title">
+    <form method="dialog" class="guide-heading"><h2 id="guide-title"></h2><button autofocus>Chiudi</button></form>
+    <p id="guide-purpose"></p>
+    <figure><div id="guide-diagram"></div><figcaption id="guide-caption"></figcaption></figure>
+    <ol id="guide-steps"></ol>
+    <details id="guide-example"><summary>Mostra il tiro dell’esempio</summary><p id="guide-worked"></p></details>
+</dialog>
+<script src="technique-guide.js"></script>
 <script src="table-help.js"></script>
 <script src="rail-aim.js"></script>
 <script src="challenge-engine.js"></script>
@@ -439,12 +448,12 @@ function checkCollision(ball1, ball2) {
         }
     }
 
-    function simulate(value, target) {
+    function simulate(value, target, example = false) {
         const ball = new Ball(tableWidth - radius, startY(value), BALL_DIAMETER, 'white');
         const dx = zeroB.x - ball.x;
         const dy = zeroB.y - ball.y;
-        const speed = practiceSpeed * zeroPower.valueAsNumber / 60;
-        const heading = calibrated ? Math.atan2(dy, dx) : Math.PI + zeroAngle.valueAsNumber * Math.PI / 180;
+        const speed = practiceSpeed * (example ? 1 : zeroPower.valueAsNumber / 60);
+        const heading = (example || calibrated) ? Math.atan2(dy, dx) : Math.PI + zeroAngle.valueAsNumber * Math.PI / 180;
         ball.applyForce(speed * Math.cos(heading), speed * Math.sin(heading));
         const path = [{ x: ball.x, y: ball.y }];
         const bounces = [];
@@ -675,6 +684,21 @@ function checkCollision(ball1, ball2) {
         }
         setCase(index);
     }
+
+    byId('school-guide').addEventListener('click', () => {
+        const sample = { probe: 30, rail: 60, low: 23, fly: 28, middle: 27 }[technique.id];
+        const from = { probe: 30, rail: 30, low: 35, fly: 14, middle: 27 }[technique.id];
+        const target = targetFor(sample), start = { x: tableWidth - radius, y: startY(from) };
+        const demo = simulate(from, target, true);
+        const construction = technique.id === 'fly' ? [{ x: radius, y: startY(5) }, target, { x: start.x, y: startY(sample) }] :
+            technique.id === 'middle' ? [target, start] : [];
+        const aiming = [start, zeroB];
+        openTechniqueGuide(technique.id, technique.name, {
+            start, target, zeroB, construction, aiming,
+            route: [start, ...demo.bounces, ...(demo.crossing ? [demo.crossing] : [])],
+            marks: technique.id === 'fly' ? [{ ...construction[0], label: '5' }, { ...construction.at(-1), label: '28' }] : []
+        });
+    });
 
     function scoreShot(selected) {
         const value = technique.values[caseIndex];

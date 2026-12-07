@@ -1,0 +1,188 @@
+'use strict';
+
+const techniqueLessons = {
+    probe: {
+        purpose: 'Verifica quanto restituiscono le sponde prima di usare i conteggi.',
+        steps: ['Sulla corta di partenza conta da 40 verso 0. Il primo mezzo riferimento è 30, lo zero A.',
+            'Metti il centro della bianca sul 30. Mira al segno verde B sulla lunga opposta al lato dei numeri. B è il punto della prima battuta.',
+            'Usa la forza campione del 60%. Segui le tre battute sulle altre sponde e leggi dove la bianca ritocca la corta di partenza.'],
+        worked: 'La prova di taratura del simulatore parte da 30 e ritorna a circa 30. Se cambi forza o direzione, ripeti la lettura del ritorno.'
+    },
+    rail: {
+        purpose: 'Scegli da dove partire per arrivare a un numero sul bordo del tavolo.',
+        steps: ['Trova il bersaglio. La corta arriva a 40 all’angolo, poi sulla lunga leggi 50, 60, 70 e 80 in mezzeria.',
+            'Dividi il numero di arrivo per due. Cerca il risultato sulla corta di partenza e allinea lì il centro della bianca.',
+            'Dalla posizione trovata mira allo zero B. Il bersaglio è il punto di arrivo dopo le sponde.'],
+        worked: 'Per l’arrivo 60 calcoli 60 ÷ 2 = 30. Parti dal 30 e mira a B. Il conteggio dà il riferimento nominale; dopo il tiro il tavolo misura lo scarto effettivo.'
+    },
+    low: {
+        purpose: 'Prosegui lo striscio fino al ritorno sulla corta dalla quale hai lanciato.',
+        steps: ['Prendi come riferimento il tiro di prova 30 → 30. Leggi il ritorno richiesto sulla stessa corta.',
+            'Su questo tavolo una variazione di 5 alla partenza sposta il ritorno di circa 7 nel verso opposto. Per tornare più in basso nella scala, alza la partenza.',
+            'Mira ancora a B. Segui anche il tratto successivo alla terza battuta e leggi il ritorno sulla corta.'],
+        worked: 'Per tornare al 23 ti servono 7 punti in meno rispetto a 30. Aggiungi 5 alla partenza e parti dal 35. Il rapporto 5 a 7 è una taratura di questo simulatore.'
+    },
+    fly: {
+        purpose: 'Trasforma un bersaglio interno al panno in una lettura sulla corta.',
+        steps: ['Trova il 5 sulla corta opposta alla tua, a metà fra 0 e 10. Traccia con lo sguardo la retta dal 5 attraverso il centro del boccino.',
+            'Prolunga la retta fino alla corta di partenza. Leggi il numero in cui esce e dividilo per due.',
+            'Sposta la bianca sul risultato e mira allo zero B. La retta tratteggiata che passa per il boccino serve a leggere il numero.'],
+        worked: 'Nell’esempio la retta dal 5 esce a 28. Calcoli 28 ÷ 2 = 14. La linea di tiro parte dal 14 e va a B.'
+    },
+    middle: {
+        purpose: 'Leggi la partenza quando il boccino si trova sulla linea di mezzeria.',
+        steps: ['Controlla che il centro del boccino sia a metà della lunghezza del tavolo.',
+            'Dal boccino traccia una parallela alle sponde lunghe fino alla tua corta. Conserva la stessa distanza dalla lunga per tutta la proiezione.',
+            'Leggi la coordinata sulla corta e parti da quel numero. Mira a B e verifica il passaggio della bianca alla mezzeria.'],
+        worked: 'La proiezione arriva al 27. In questo esercizio il numero si riporta direttamente: partenza 27.'
+    },
+    straight: {
+        purpose: 'Fai fermare la bianca accanto al pallino con un tiro diretto.',
+        steps: ['Individua la linea libera fra partenza e pallino. Controlla che ci passi tutta la boccia, anche vicino al castello.',
+            'Scegli un punto di arresto dalla tua parte del pallino. Se vuoi sfiorarlo, sposta la mira di circa un raggio rispetto al suo centro.',
+            'Mantieni direzione e partenza e varia solo la forza. Il bersaglio dell’esercizio è entro 10 cm tra i centri, senza sponde.'],
+        worked: 'Il tiro di esempio arriva vicino al pallino con meno di un quinto della forza disponibile.'
+    },
+    bank: {
+        purpose: 'Usa una lunga per aggirare le rosse e arrivare al boccino.',
+        steps: ['Scegli la lunga e immagina il pallino riflesso oltre il bordo. Unisci partenza e immagine. L’intersezione con la lunga è la prima stima della mira.',
+            'Con rimbalzo ideale e distanze uguali dalla sponda, il punto cade a metà fra le due proiezioni. Qui la sponda frena la componente perpendicolare della velocità, quindi correggi la battuta verso la partenza.',
+            'Conta i diamanti dal tuo angolo. In questo esempio la battuta simulata cade a circa 4,4 intervalli, appena oltre la mezzeria che vale 4.'],
+        worked: 'La bianca tocca prima la lunga nel quadrato superiore e poi il pallino. Nel replay, scegli «Prima sponda» per confrontare la battuta con i diamanti.'
+    },
+    short: {
+        purpose: 'Raggiungi il pallino da dietro passando dalla corta di fronte al giocatore.',
+        steps: ['Proietta il pallino sulla corta opposta. Immagina un secondo pallino oltre quella corta alla stessa distanza.',
+            'Traguarda il pallino immaginario da una partenza laterale. Controlla che all’andata la bianca passi accanto al pallino vero e lasci libero il castello.',
+            'Leggi la battuta sulla corta da 0 a 40. Nel tiro illustrato cade vicino a 12. Dopo il rimbalzo la bianca torna verso di te.'],
+        worked: 'La prima battuta è sulla corta opposta. Il contatto con il pallino avviene sul percorso di ritorno.'
+    },
+    double: {
+        purpose: 'Costruisci due battute in ordine per aggirare un ostacolo.',
+        steps: ['Parti dal boccino e decidi da dove vuoi raggiungerlo. Nel disegno la corta opposta è la seconda sponda.',
+            'Rifletti idealmente il boccino oltre la seconda sponda. Rifletti questa immagine oltre la prima lunga. La retta dalla bianca all’ultima immagine indica la zona della prima battuta.',
+            'Segui i segni 1 e 2 in ordine. La prima battuta dell’esempio è appena oltre il quarto intervallo della lunga. Usa il replay per correggere la stima ideale.'],
+        worked: 'La bianca passa sulla lunga, sulla corta opposta e infine sul boccino. Entrambi i riferimenti servono a ripetere il tiro.'
+    },
+    pins: {
+        purpose: 'Scegli il lato della rossa da colpire per mandarla sul castello.',
+        steps: ['Unisci il centro della rossa al birillo scelto. Prolunga questa linea dietro la rossa, dalla parte opposta al birillo.',
+            'Immagina una bianca tangente alla rossa su quel prolungamento. Il suo centro è a un diametro dal centro della rossa: è il punto verso cui deve arrivare la battente.',
+            'Nel caso illustrato la bianca arriva da dietro, dopo la corta opposta. Controlla la posizione delle due bocce al primo contatto e poi segui la rossa.'],
+        worked: 'Il tiro verificato manda la rossa sul castello. Nella traccia dell’esempio la linea corallo segue la rossa dopo l’urto.'
+    },
+    approach: {
+        purpose: 'Prendi il punto anche quando il pallino è già coperto da una rossa.',
+        steps: ['Usa la distanza tra pallino e rossa più vicina come raggio di un cerchio immaginario. Per prendere il punto il centro della bianca deve fermarsi dentro.',
+            'Scegli un ingresso libero nel cerchio. Per un accosto diretto mira di lato al pallino, così puoi fermare la bianca senza spostarlo.',
+            'Riduci la forza se oltrepassi il cerchio. A parità di mira, confronta nel replay le distanze finali delle due bocce.'],
+        worked: 'In questa disposizione il Rosso tiene il punto all’inizio. Il tiro illustrato ferma la bianca più vicino al pallino.'
+    },
+    contact: {
+        purpose: 'Scegli una traiettoria che raggiunga il boccino come prima biglia.',
+        steps: ['Guarda la linea diretta fra bianca e boccino. Se una boccia o il castello chiude il passaggio, cerca un accesso da un altro lato.',
+            'Per contare le battute parti dal boccino e risali a ritroso fino alla bianca. In questo esempio hai due riferimenti, prima una lunga e poi la corta opposta.',
+            'Mira al primo riferimento. Nel replay usa «Primo contatto» per vedere quale biglia hai raggiunto e «Rivedi il tiro» per verificarne l’accosto finale.'],
+        worked: 'Il primo urto fra biglie è con il pallino blu. Il tiro di esempio lascia la bianca a punto.'
+    }
+};
+
+function openTechniqueGuide(id, title, scene) {
+    const lesson = techniqueLessons[id], dialog = document.getElementById('technique-dialog');
+    const example = document.getElementById('guide-example');
+    document.getElementById('guide-title').textContent = title;
+    document.getElementById('guide-purpose').textContent = lesson.purpose;
+    document.getElementById('guide-steps').replaceChildren(...lesson.steps.map(step => Object.assign(document.createElement('li'), { textContent: step })));
+    document.getElementById('guide-worked').textContent = [lesson.worked, scene.reading].filter(Boolean).join(' ');
+    const ns = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(ns, 'svg');
+    svg.setAttribute('viewBox', '-48 -53 1240 655');
+    svg.setAttribute('role', 'img');
+    svg.setAttribute('aria-label', title + '. ' + lesson.purpose + ' Partenza a destra.');
+    function shape(tag, attrs, content) {
+        const el = document.createElementNS(ns, tag);
+        for (const [key, val] of Object.entries(attrs)) el.setAttribute(key, val);
+        if (content) el.textContent = content;
+        svg.append(el);
+        return el;
+    }
+    const dot = (p, r, color) => shape('circle', { cx:p.x, cy:p.y, r, fill:color });
+    const label = (p, text, color) => shape('text', { x:p.x, y:p.y, fill:color, 'text-anchor':'middle', 'font-size':36, 'font-weight':700 }, text);
+    const line = (points, color, dash = '') => shape('polyline', { points:points.map(p => p.x+','+p.y).join(' '),
+        fill:'none', stroke:color, 'stroke-width':5, 'stroke-dasharray':dash, 'stroke-linejoin':'round' });
+    shape('rect', { x:0, y:0, width:1108, height:554, rx:6, fill:'#245b43', stroke:'#936c4c', 'stroke-width':16 });
+    line([{x:554,y:0},{x:554,y:554}], '#75a68c', '8 9');
+    for (let i=0; i<=8; i++) {
+        const x=1096.4-i*135.6, color=i%2 ? '#acb6bd' : '#ebbf69';
+        for (const y of [-8,562]) dot({x,y},5,color);
+    }
+    for (const [x,y] of [[554,277],[530,277],[578,277],[554,253],[554,301]]) dot({x,y},5,'#efd1a5');
+    if (scene.zeroB) {
+        for (const value of [0,10,20,30,40]) label({ x:1168, y:552-value*13.27 }, String(value), '#e5c984');
+        if (id === 'rail') {
+            for (const [i,value] of [40,50,60,70,80].entries()) label({x:1096-i*135.6,y:-20},String(value),'#e5c984');
+        }
+    }
+    if (id === 'approach') {
+        const red = scene.objects.find(ball => ball.team === 'red');
+        shape('circle',{cx:scene.target.x,cy:scene.target.y,r:Math.hypot(red.x-scene.target.x,red.y-scene.target.y),
+            fill:'none',stroke:'#9de3b4','stroke-width':4,'stroke-dasharray':'9 7'});
+    }
+    if (id === 'pins') {
+        const hit = scene.route.at(-1);
+        shape('circle',{cx:hit.x,cy:hit.y,r:12,fill:'none',stroke:'#fff8df','stroke-width':3,'stroke-dasharray':'5 3'});
+    }
+    for (const ball of scene.objects ?? []) dot(ball,ball.team==='jack'?10:12,{ jack:'#4c95ff',red:'#f07d70',white:'#fff2d6' }[ball.team]);
+    if (scene.construction?.length) line(scene.construction,'#ffb18e','11 10');
+    line(scene.aiming,'#f3d170','12 9');
+    const trace = line(scene.route,'#fff8df');
+    const targetTrace = scene.targetPath ? line(scene.targetPath,'#ff927a') : null;
+    dot(scene.start,12,'#fff8df');
+    shape('circle',{cx:scene.target.x,cy:scene.target.y,r:17,fill:'none',stroke:'#ffa58b','stroke-width':5});
+    label({x:scene.start.x-30,y:Math.max(39,scene.start.y-12)},'P','#fff8df');
+    if (scene.zeroB) { dot(scene.zeroB,10,'#96edc1'); label({x:scene.zeroB.x,y:596},'B','#96edc1'); }
+    for (const mark of scene.marks ?? []) label({x:Math.max(33,Math.min(1070,mark.x)),y:mark.y<60?52:Math.min(527,mark.y-12)},mark.label,'#fff4b7');
+    document.getElementById('guide-caption').textContent = 'Partenza P a destra. Giallo tratteggiato = mira. Cerchio corallo = bersaglio.' +
+        (scene.zeroB ? ' B = prima sponda sul riferimento verde.' : ' I numeri indicano l’ordine delle battute.');
+    const diagram = document.getElementById('guide-diagram');
+    diagram.replaceChildren(svg);
+    if (['bank','short','double'].includes(id)) {
+        // Unfold the table in reverse order. The original source diagram above
+        // uses the simulated rebounds; this construction assumes ideal cushions.
+        const unfolded = document.createElementNS(ns, 'svg');
+        unfolded.setAttribute('role','img');
+        unfolded.setAttribute('aria-label','Costruzione ideale. La retta dalla partenza alle immagini riflesse indica la prima battuta.');
+        const image = { ...scene.target };
+        const copies = [];
+        for (const hit of [...scene.marks].reverse()) {
+            const axis = ['top','bottom'].includes(hit.rail) ? 'y' : 'x';
+            const edge = {top:11.6,bottom:542.4,far:11.6,start:1096.4}[hit.rail];
+            image[axis] = 2*edge-image[axis];
+            copies.push({ ...image });
+        }
+        const xs = [0,1108,...copies.map(p=>p.x)], ys = [0,554,...copies.map(p=>p.y)];
+        unfolded.setAttribute('viewBox',[Math.min(...xs)-70,Math.min(...ys)-68,
+            Math.max(...xs)-Math.min(...xs)+150,Math.max(...ys)-Math.min(...ys)+140].join(' '));
+        function put(tag, attrs, content) { const el=shape(tag,attrs,content); unfolded.append(el); }
+        put('rect',{x:0,y:0,width:1108,height:554,fill:'#245b43',stroke:'#936c4c','stroke-width':12});
+        put('polyline',{points:[scene.target,...copies].map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#ffb18e','stroke-width':5,'stroke-dasharray':'12 10'});
+        put('line',{x1:scene.start.x,y1:scene.start.y,x2:image.x,y2:image.y,stroke:'#f3d170','stroke-width':6});
+        for(const [i,p] of [scene.target,...copies].entries()){
+            put('circle',{cx:p.x,cy:p.y,r:16,fill:i?'#ffb18e':'#559aff'});
+            put('text',{x:p.x+22,y:p.y-15,fill:'#fff8df','font-size':40},['T','T′','T″'][i]);
+        }
+        put('circle',{cx:scene.start.x,cy:scene.start.y,r:15,fill:'#fff8df'});
+        const note=document.createElement('p');
+        note.textContent='Costruzione di mira con sponde ideali. T è il bersaglio, gli apici indicano le sue immagini. Segui la linea gialla dalla bianca fino al primo bordo.';
+        diagram.append(note,unfolded);
+    }
+    example.open = false;
+    function reveal() {
+        trace.style.display = example.open ? '' : 'none';
+        if (targetTrace) targetTrace.style.display = example.open ? '' : 'none';
+    }
+    example.ontoggle = reveal;
+    reveal();
+    dialog.showModal();
+    dialog.scrollTop = 0;
+}

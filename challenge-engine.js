@@ -67,6 +67,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         const push = action.launchSpeed ?? speed(action.power);
         cue.applyForce(Math.cos(action.angle) * push, Math.sin(action.angle) * push);
         let missedJack = jack ? distance(cue, jack) : Infinity;
+        let crossedHalf = false;
         const moments = {};
 
         const freeShot = Boolean(action.start);
@@ -101,6 +102,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
                     }
                 });
             }
+            if (cue.x + radius < width / 2) crossedHalf = true;
             if (jack) missedJack = Math.min(missedJack, distance(cue, jack));
             const firstRail = capture && bounces.length && moments.rail === undefined;
             const firstContact = capture && contacts.size && moments.contact === undefined;
@@ -118,20 +120,34 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         const final = snapshot();
         if (capture) frames.push({ objects: final, fallen: [...fallen.keys()] });
         track.push({ x: cue.x, y: cue.y });
-        return { objects: final, points, frames, track, bounces, contacts: [...contacts.values()], missedJack, moments,
+        const trial = { objects: final, points, frames, track, bounces, contacts: [...contacts.values()], missedJack, moments, crossedHalf,
             pinHits: [...fallen].map(([pin, hit]) => ({ pin, ...hit })) };
+        if (jack && !freeShot) trial.foul = openingFoul(objects, trial);
+        return trial;
+    }
+
+    function lowLongRail(rail, x) {
+        return (rail === 'top' || rail === 'bottom') && x > width / 2;
+    }
+
+    function openingFoul(objects, trial) {
+        const first = trial.contacts[0];
+        const rails = first ? trial.bounces.slice(0, first.rails) : trial.bounces;
+        if (rails.length && lowLongRail(rails[0].rail, rails[0].x)) {
+            return 'La prima battuta è sulla lunga nella metà di partenza. Mira oltre la mezzeria.';
+        }
+        const viaFar = rails.some(hit => hit.rail === 'far');
+        const target = first ? objects[first.index] : objects.find(ball => ball.team === 'jack');
+        const across = target.x + diameterFor(target) / 2 < width / 2;
+        if (!first && !trial.crossedHalf) return 'La battente si è fermata prima di superare completamente la mezzeria.';
+        if (across || viaFar) return null;
+        return first ? 'Primo contatto con una biglia non interamente oltre la mezzeria.' :
+            'Con il pallino nella metà di partenza, passa dalla corta opposta o appoggiati a una biglia bocciabile.';
     }
 
     function matchShot(objects, action, team, capture = false) {
         const trial = run(objects, action, team, capture);
-        const first = trial.contacts[0];
-        const rails = first ? trial.bounces.slice(0, first.rails) : trial.bounces;
-        const viaFar = rails.some(hit => hit.rail === 'far');
-        const target = first ? objects[first.index] : objects.find(ball => ball.team === 'jack');
-        const across = target.x + diameterFor(target) / 2 < width / 2;
-        if (across || viaFar) return trial;
-        trial.foul = first ? 'Primo contatto con una biglia non interamente oltre la mezzeria.' :
-            'Con il pallino nella metà di partenza, passa dalla corta opposta o appoggiati a una biglia bocciabile.';
+        if (!trial.foul) return trial;
         trial.points[other(team)] += trial.points[team];
         trial.points[team] = 0;
         trial.objects = objects.map(ball => ({ ...ball }));
@@ -154,11 +170,12 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
             : { red: scores[Math.min(4, red.filter(gap => gap + 0.01 < bestWhite).length)], white: 0 };
     }
 
-    function nextTeam(objects, remaining, justPlayed) {
+    function nextTeam(objects, remaining, justPlayed, foul = false) {
         if (!remaining[justPlayed]) return remaining[other(justPlayed)] ? other(justPlayed) : null;
+        if (foul) return justPlayed;
         if (!remaining[other(justPlayed)]) return justPlayed;
         if (!objects.some(item => item.team === other(justPlayed))) return other(justPlayed);
-        return nearJack(objects, justPlayed)[0] <= nearJack(objects, other(justPlayed))[0] + 0.01
+        return nearJack(objects, justPlayed)[0] + 0.01 < nearJack(objects, other(justPlayed))[0]
             ? other(justPlayed) : justPlayed;
     }
 
@@ -323,7 +340,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         if (goal === 'double') achieved &&= first?.team === 'jack' && first.rails === 2;
         if (goal === 'pins') achieved = first?.index === targetIndex &&
             trial.pinHits.some(hit => hit.index === targetIndex) && trial.points.white > 0;
-        return { achieved: achieved && trial.points.red === 0, accosto, gap, rival };
+        return { achieved: achieved && !trial.foul && trial.points.red === 0, accosto, gap, rival };
     }
 
     // Trace backwards through the cushions. The impact splits the normal distances
@@ -419,6 +436,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
                     const path = flight(start, aim, route);
                     if (!path) continue;
                     const next = path.points[1], prev = path.points.at(-2);
+                    if (lowLongRail(route[0], next.x)) continue;
                     const degrees = Math.round(Math.atan2(next.y - y, start.x - next.x) * 1800 / Math.PI) / 10;
                     if (Math.abs(degrees) > 88) continue;
                     let work = path.work;
