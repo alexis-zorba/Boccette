@@ -565,11 +565,13 @@ function checkCollision(ball1, ball2) {
     const localMode = byId('open-local');
     const aiMode = byId('open-ai');
     const practiceMode = byId('open-practice');
-    const challenge = createBoccetteChallenge(createBoccetteEngine(Ball, checkCollision, BALL_DIAMETER, RESTITUTION), () => boardPortrait);
+    const engine = createBoccetteEngine(Ball, checkCollision, BALL_DIAMETER, RESTITUTION);
+    const challenge = createBoccetteChallenge(engine, () => boardPortrait);
     const rotate = byId('rotate-table');
     const fullscreen = byId('fullscreen');
     const tableStyle = getComputedStyle(table);
     const gold = tableStyle.getPropertyValue('--diamond-full').trim();
+    const jackColor = tableStyle.getPropertyValue('--pallino').trim();
     const gray = tableStyle.getPropertyValue('--diamond-half').trim();
     const mint = tableStyle.getPropertyValue('--mint').trim();
     const coral = '#ffac87';
@@ -780,7 +782,7 @@ function checkCollision(ball1, ball2) {
         mark(zeroB.x, zeroB.y, 9, mint);
         drawLabel('0 B', zeroB.x, tableHeight + 29, mint);
         if (departure !== null) {
-            mark(tableWidth - radius, startY(departure), 10, white);
+            mark(tableWidth - radius, startY(departure), radius, white);
         }
         if (shot) {
             trace(shot.path, white, 4);
@@ -795,7 +797,11 @@ function checkCollision(ball1, ball2) {
             });
             if (shot.crossing) mark(shot.crossing.x, shot.crossing.y, 7, white);
         }
-        if (technique.id !== 'probe' || shot) mark(target.x, target.y, 14, coral, true);
+        if (technique.id === 'middle' || technique.id === 'fly') {
+            mark(target.x, target.y, engine.diameterFor({ team: 'jack' }) / 2, jackColor);
+        } else if (technique.id !== 'probe' || shot) {
+            mark(target.x, target.y, 14, coral, true);
+        }
     }
 
     function selectDeparture(value) {

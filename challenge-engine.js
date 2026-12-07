@@ -4,6 +4,8 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
     const width = 1108;
     const height = 554;
     const radius = ballDiameter / 2;
+    const jackDiameter = ballDiameter * 54 / 58; // 54 mm pallino, 58 mm boccette.
+    const touchingDistance = radius + jackDiameter / 2;
     const friction = 0.965;
     const drag = (1 - friction) * 0.1;
     const precision = 0.01;
@@ -25,7 +27,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
     const departureValue = y => 40 * (1 - (y - radius) / (height - 2 * radius));
     const speed = power => 0.85 + power * 0.07;
     const powerFor = velocity => Math.max(0, Math.min(100, (velocity - 0.85) / 0.07));
-    const diameterFor = item => item.team === 'jack' ? 13 : ballDiameter;
+    const diameterFor = item => item.team === 'jack' ? jackDiameter : ballDiameter;
 
     function canLaunch(objects, y) {
         return objects.every(item => distance(item, departure(y)) > radius + diameterFor(item) / 2 + 1);
@@ -275,7 +277,8 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
             if (goal === 'approach' || goal === 'straight') {
                 for (let i = 0; i < 12; i++) {
                     const a = i * Math.PI / 6;
-                    options.push({ aim: { x: jack.x + 21 * Math.cos(a), y: jack.y + 21 * Math.sin(a) } });
+                    options.push({ aim: { x: jack.x + (touchingDistance + 3) * Math.cos(a),
+                        y: jack.y + (touchingDistance + 3) * Math.sin(a) } });
                 }
             }
         }
@@ -333,7 +336,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
                     if (!best) firstWin = tried.size;
                     const score = scoring ? trial.points.white : -result.gap;
                     if (!best || score > best.score) best = { action, inputs: [c.position, degrees, power], score };
-                    if (scoring ? score === 12 : result.gap <= radius + 6.6) return best;
+                    if (scoring ? score === 12 : result.gap <= touchingDistance + 0.1) return best;
                 }
                 if ((best && tried.size >= firstWin + 80) || tried.size >= 3000) return best;
                 if (tried.size % 4 === 0) yield;
@@ -342,7 +345,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution) {
         return best;
     }
 
-    return { width, height, radius, pins, defaults, distance, departure, departureY, departureValue, other,
+    return { width, height, radius, diameterFor, pins, defaults, distance, departure, departureY, departureValue, other,
         canLaunch, perturb, normalizeRanges, run, nextTeam, measure, plan, practiceShots, practiceResult };
 }
 

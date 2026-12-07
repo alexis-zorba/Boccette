@@ -12,7 +12,7 @@ function createBoccetteChallenge(engine, portrait) {
     const states = new Map();
     const { width, height, radius, pins, other } = engine;
     const margin = 31;
-    const palette = { white: '#fff3d4', red: '#ef796f', jack: '#f0c255' };
+    const palette = { white: '#fff3d4', red: '#ef796f', jack: getComputedStyle(table).getPropertyValue('--pallino').trim() };
     const storageKey = 'boccette-ai-ranges-v1';
     const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
     const startInputs = [20, 0, 30];
@@ -49,13 +49,13 @@ function createBoccetteChallenge(engine, portrait) {
         }
     ];
     const tutorials = {
-        straight: ['Trova il boccino dorato. Fai scorrere Partenza finché fra la bianca e il boccino c’è un corridoio libero.',
+        straight: ['Trova il pallino blu. Fai scorrere Partenza finché fra la bianca e il pallino c’è un corridoio libero.',
             'Tocca il panno appena davanti al boccino per orientare la bianca. Abbassa la forza per farla arrivare quasi ferma.',
             'Premi Tira e leggi la distanza tra i centri. Se ti fermi corto, aumenta un poco la forza. Suggerisci tiro gioca un esempio che puoi rivedere con il cursore.'],
         approach: ['Individua la rossa più vicina al boccino. Per prendere il punto devi fermare la tua bianca ancora più vicino.',
             'Scegli una partenza che lasci libero un lato del boccino. Mira a quel lato e riduci la forza. Se la strada è chiusa, prova una sponda.',
             'Confronta le due distanze finali. A panno libero il traguardo dell’esercizio è entro 10 cm dal boccino.'],
-        contact: ['Segui con lo sguardo la linea dalla tua partenza al boccino dorato. Le altre boccette e il castello devono restare fuori dal percorso.',
+        contact: ['Segui con lo sguardo la linea dalla tua partenza al pallino blu. Le altre boccette e il castello devono restare fuori dal percorso.',
             'Tocca il boccino per mirare al centro. Regola la forza perché la bianca lo raggiunga appena e si fermi vicino.',
             'Dopo il tiro controlla sia il primo contatto sia chi ha la boccetta più vicina al boccino.'],
         bank: ['Scegli una delle due sponde lunghe. Immagina un boccino dietro la sponda, alla stessa distanza dal bordo del boccino vero.',
@@ -325,8 +325,7 @@ function createBoccetteChallenge(engine, portrait) {
         }
         const shown = frame?.objects ?? replay?.objects ?? active.objects;
         for (const [i, ball] of shown.entries()) {
-            circle(ball.x, ball.y, ball.team === 'jack' ? 6.5 : radius, palette[ball.team]);
-            if (ball.team === 'jack') circle(ball.x, ball.y, 13, '#f0c255', true);
+            circle(ball.x, ball.y, engine.diameterFor(ball) / 2, palette[ball.team]);
             if (i === target && goal() === 'pins') circle(ball.x, ball.y, radius + 8, '#b8f1d0', true);
         }
         if (canPlay() && !replay) {
@@ -448,10 +447,10 @@ function createBoccetteChallenge(engine, portrait) {
             active.objects.findIndex(item => item.team === 'jack') : -1;
         const team = active.objects[moving]?.team ?? active.place;
         const safeObjects = active.objects.filter((_, i) => i !== moving);
-        const size = team === 'jack' ? 6.5 : radius;
+        const size = engine.diameterFor({ team }) / 2;
         const allowed = point.x >= size && point.x <= width - size &&
             point.y >= size && point.y <= height - size &&
-            safeObjects.every(item => engine.distance(item, point) > size + (item.team === 'jack' ? 6.5 : radius)) &&
+            safeObjects.every(item => engine.distance(item, point) > size + engine.diameterFor(item) / 2) &&
             pins.every(pin => engine.distance(pin, point) > size + 3);
         if (moving < 0 && safeObjects.length >= 9) {
             active.note = 'Sul tavolo ci sono già otto boccette.';
