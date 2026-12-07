@@ -1,6 +1,6 @@
 'use strict';
 
-function createBoccetteChallenge(engine, portrait) {
+function createBoccetteChallenge(engine, portrait, exampleEngine = engine) {
     const $ = id => document.getElementById(id);
     const table = $('challenge-table');
     const view = new TrainingTableView(table, portrait);
@@ -183,6 +183,7 @@ function createBoccetteChallenge(engine, portrait) {
         const practice = active.mode === 'practice';
         const ai = aiTurn();
         const disabled = !canPlay();
+        $('open-tuning').disabled = Boolean(active.animation || search || ai);
         layout();
         controls.forEach((input, i) => {
             input.value = active.inputs[i];
@@ -464,31 +465,31 @@ function createBoccetteChallenge(engine, portrait) {
         const id = goal();
         const sample = scenarios.find(scenario => scenario.id === id);
         const objects = sample?.objects ?? [{ team: 'jack', x: 370, y: 185 }, { team: 'red', x: 445, y: 220 }];
-        const settings = { straight: [15, 0.2, 19.5], bank: [5, 38, 27.5], short: [2.5, 6.6, 36],
-            double: [12.5, -16.2, 37.5], pins: [27.5, -2.4, 43.5], approach: [35, -6.8, 20], contact: [22.5, -25.9, 39] };
+        const settings = { straight: [15, 0.2, 19.5], bank: [5, 37.7, 27.5], short: [2.5, 6.6, 36],
+            double: [12.5, -16.4, 38], pins: [27.5, -2.7, 43.5], approach: [35, -6.8, 20], contact: [22.5, -25.9, 39] };
         const [position, direction, power] = settings[id];
-        const y = engine.departureY(position), start = engine.departure(y);
-        const trial = engine.run(objects, { y, angle: Math.PI + direction * Math.PI / 180, power }, 'white', true);
+        const y = exampleEngine.departureY(position), start = exampleEngine.departure(y);
+        const trial = exampleEngine.run(objects, { y, angle: Math.PI + direction * Math.PI / 180, power }, 'white', true);
         const first = trial.contacts[0], rails = first ? trial.bounces.slice(0, first.rails) : trial.bounces;
         const contact = first ? trial.frames[trial.moments.contact].objects.at(-1) : trial.objects.at(-1);
         const target = id === 'pins' ? objects[1] : objects[0];
         const route = [start, ...rails, contact];
         let pinAim;
-        if (id === 'pins') {
+        if (id === 'pins' && rails.length && trial.pinHits.length) {
             const pin = pins[trial.pinHits[0].pin];
-            const gap = engine.distance(target, pin);
+            const gap = exampleEngine.distance(target, pin);
             const ghost = {x: target.x - 2*radius*(pin.x-target.x)/gap, y: target.y - 2*radius*(pin.y-target.y)/gap};
             const reflectedX = 2*radius - ghost.x;
             const idealY = start.y + (ghost.y-start.y)*(radius-start.x)/(reflectedX-start.x);
-            pinAim = {pin, ghost, radius, ghostReading: format.format(engine.departureValue(ghost.y)),
-                idealReading: format.format(engine.departureValue(idealY)), railReading: format.format(engine.departureValue(rails[0].y)),
+            pinAim = {pin, ghost, radius, ghostReading: format.format(exampleEngine.departureValue(ghost.y)),
+                idealReading: format.format(exampleEngine.departureValue(idealY)), railReading: format.format(exampleEngine.departureValue(rails[0].y)),
                 points: trial.points.white};
         }
         openTechniqueGuide(id, sample?.name ?? (id === 'approach' ? 'Leggi il tavolo · Accostare' : 'Leggi il tavolo · Colpire il boccino'), {
             start, target, objects, route, aiming: route.slice(0, 2), marks: rails.map((hit, i) => ({ ...hit, label: String(i + 1) })),
             pinAim, construction: pinAim ? [pinAim.ghost, target, pinAim.pin] : [],
             targetPath: id === 'pins' ? trial.frames.map(f => f.objects[1]) : [],
-            reading: 'Partenza sulla corta ' + format.format(position) + ', lunga 40. Direzione ' + format.format(direction) +
+            reading: 'Esempio con i valori di base di Preferenze tiro. Partenza sulla corta ' + format.format(position) + ', lunga 40. Direzione ' + format.format(direction) +
                 '°, forza ' + format.format(power) + '%.'
         });
     });
@@ -611,6 +612,12 @@ function createBoccetteChallenge(engine, portrait) {
             clearTimeout(pending);
             cancelAnimationFrame(raf);
             if (active?.animation) finishShot();
+        },
+        retune(nextEngine) {
+            engine = nextEngine;
+            search = null;
+            refresh();
+            if (visible && !document.getElementById('shot-dialog').open) scheduleOpponent();
         },
         refresh
     };

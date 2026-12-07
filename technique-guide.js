@@ -6,7 +6,7 @@ const techniqueLessons = {
         steps: ['Sulla corta di partenza conta da 40 verso 0. Il primo mezzo riferimento è 30, lo zero A.',
             'Metti il centro della bianca sul 30. Mira al segno verde B sulla lunga opposta al lato dei numeri. B è il punto della prima battuta.',
             'Usa la forza campione del 60%. Segui le tre battute sulle altre sponde e leggi dove la bianca ritocca la corta di partenza.'],
-        worked: 'La prova di taratura del simulatore parte da 30 e ritorna a circa 30. Se cambi forza o direzione, ripeti la lettura del ritorno.'
+        worked: 'Parti da 30 e misura il ritorno. Ripeti la prova se cambi forza, mira o profilo.'
     },
     rail: {
         purpose: 'Scegli da dove partire per arrivare a un numero sul bordo del tavolo.',
@@ -17,11 +17,11 @@ const techniqueLessons = {
     },
     low: {
         purpose: 'Prosegui lo striscio fino al ritorno sulla corta dalla quale hai lanciato.',
-        steps: ['Scegli il ritorno sulla tua corta. Ricorda tre coppie. Per il 20 parti dal 37, per il 30 dal 30, per il 40 dal 23.',
-            'Per un ritorno intermedio, cerca la metà a occhio. Il 25 è a metà tra 20 e 30, quindi parti a metà tra 37 e 30, dal 33,5. Per il 35 parti a metà tra 30 e 23, dal 26,5.',
-            'In alternativa, conta dal 30: «Tre all’arrivo, due alla partenza, dall’altra parte». Per il 24 scendi di due gruppi da 3 e parti due gruppi da 2 sopra il 30, dal 34. Per il 36 fai il contrario e parti dal 26.',
-            'Da quella partenza mira allo zero B, usa la forza campione del 60% e leggi il ritorno sulla corta. Questi riferimenti sono tarati sul panno simulato.'],
-        worked: 'Per tornare al 23 ti servono 7 punti in meno rispetto a 30. Aggiungi 5 alla partenza e parti dal 35. Il rapporto 5 a 7 è una taratura di questo simulatore.'
+        steps: ['Memorizza le tre coppie del disegno. La riga in alto indica dove vuoi tornare, quella in basso dove mettere il centro della bianca.',
+            'Per il 25 cerca a occhio la metà fra le partenze del 20 e del 30. Per il 35 usa la metà fra quelle del 30 e del 40.',
+            'Come stima rapida, parti dal riferimento trovato per il ritorno 30. Ogni tre punti di arrivo spostati di circa due alla partenza nel verso opposto. Verifica la stima con il tiro.',
+            'Mira a B con forza 60%. Leggi la battuta sulla corta e confrontala con il bersaglio.'],
+        worked: 'Il disegno segue la traiettoria calcolata con il profilo attivo.'
     },
     fly: {
         purpose: 'Trasforma un bersaglio interno al panno in una lettura sulla corta.',
@@ -94,12 +94,55 @@ function openTechniqueGuide(id, title, scene) {
     const formula = document.getElementById('nino-low-formula');
     formula.hidden = id !== 'low';
     formula.open = false;
+    const comparison = document.getElementById('nino-comparison');
+    comparison.hidden = id !== 'low';
+    comparison.open = false;
     document.getElementById('nino-low-pairs').hidden = id !== 'low';
     document.getElementById('guide-title').textContent = title;
     document.getElementById('guide-purpose').textContent = lesson.purpose;
     document.getElementById('guide-steps').replaceChildren(...lesson.steps.map(step => Object.assign(document.createElement('li'), { textContent: step })));
     const worked = document.getElementById('guide-worked');
     worked.textContent = [lesson.worked, scene.reading].filter(Boolean).join(' ');
+    if (id === 'low' || id === 'probe') {
+        const fmt = n => n.toLocaleString('it-IT',{maximumFractionDigits:1});
+        worked.textContent += ' Partenza ' + fmt(scene.sampleStart) + ' · ' + (scene.measuredReturn === null ?
+            'il tiro si ferma prima del ritorno.' : 'ritorno misurato ' + fmt(scene.measuredReturn) + '.');
+        if (scene.refs) {
+            const body = comparison.querySelector('tbody');
+            body.replaceChildren();
+            for (const {start, classic, current} of scene.refs.comparison) {
+                const row = body.insertRow();
+                const delta = classic === null || current === null ? null : current - classic;
+                for (const text of [fmt(start), classic === null ? '—' : fmt(classic),
+                    current === null ? '—' : fmt(current), delta === null ? '—' : (Math.abs(delta) < 0.05 ? '0' : (delta > 0 ? '+' : '') + fmt(delta))]) {
+                    row.insertCell().textContent = text;
+                }
+            }
+            const goals = [20,30,40];
+            const starts = goals.map(goal => scene.refs.nearest(goal)?.start);
+            const figure = document.getElementById('nino-low-pairs');
+            const groups = figure.querySelectorAll('svg > g');
+            const lines = groups[1].querySelectorAll('path');
+            const entries = [];
+            const min = Math.min(20,...starts.filter(Number.isFinite));
+            const position = value => 25 + 270*(value-min)/(40-min);
+            for (const [i,goal] of goals.entries()) {
+                const start = starts[i], has = Number.isFinite(start);
+                const x = position(goal), dest = has ? position(start) : x;
+                groups[2].querySelectorAll('text')[i].setAttribute('x',x);
+                groups[2].querySelectorAll('circle')[i].setAttribute('cx',x);
+                lines[i].setAttribute('d',has ? 'M'+x+' 47 L'+dest+' 99' : '');
+                const label = groups[3].querySelectorAll('text')[2-i];
+                label.setAttribute('x',dest);
+                label.textContent = has ? fmt(start) : '—';
+                groups[3].querySelectorAll('circle')[2-i].setAttribute('cx',dest);
+                entries.push('Ritorno ' + goal + (has ? ', partenza ' + fmt(start) : ', fuori portata entro un punto'));
+            }
+            const list = entries.join('. ') + '.';
+            figure.querySelector('svg').setAttribute('aria-label',list);
+            document.getElementById('guide-steps').firstChild.textContent = list + ' Le partenze sono misurate a passi di mezzo punto.';
+        }
+    }
     if (scene.pinAim) {
         const a = scene.pinAim;
         worked.textContent += ' La proiezione di G sulla corta vale ' + a.ghostReading +
@@ -141,7 +184,7 @@ function openTechniqueGuide(id, title, scene) {
         shape('circle',{cx:scene.target.x,cy:scene.target.y,r:Math.hypot(red.x-scene.target.x,red.y-scene.target.y),
             fill:'none',stroke:'#9de3b4','stroke-width':4,'stroke-dasharray':'9 7'});
     }
-    if (id === 'pins') {
+    if (scene.pinAim) {
         const hit = scene.pinAim.ghost;
         shape('circle',{cx:hit.x,cy:hit.y,r:12,fill:'none',stroke:'#fff8df','stroke-width':3,'stroke-dasharray':'5 3'});
     }

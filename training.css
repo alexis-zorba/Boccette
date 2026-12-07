@@ -433,3 +433,22 @@ body.stage-focus :is(#practice-tutorial, #route-choices, #board-editor, #practic
 .brand small { font: 400 .8rem/1.5 var(--pixel); color: var(--mint); }
 .brand-ball { border-radius: 0; border: 0; clip-path: polygon(25% 0,75% 0,75% 8%,88% 8%,88% 19%,96% 19%,96% 31%,100% 31%,100% 69%,92% 69%,92% 81%,81% 81%,81% 92%,69% 92%,69% 100%,31% 100%,31% 92%,19% 92%,19% 81%,8% 81%,8% 69%,0 69%,0 31%,8% 31%,8% 19%,19% 19%,19% 8%,25% 8%);
     background: radial-gradient(circle at 34% 26%, #fffae5 0 11%, #ffe1a3 12% 35%, #e0b776 36% 61%, #a47846 62% 79%, #6f4a38 80%); }
+
+#tuning-dialog { width: min(29rem, calc(100vw - 20px)); max-height: 90dvh; overflow: auto; padding: 1.15rem; color: var(--text); background: var(--panel); border: 2px solid var(--mint); border-radius: 8px; }
+#tuning-dialog::backdrop { background: #04100bce; }
+#tuning-form { display: grid; gap: .75rem; }
+#tuning-title { margin: 0; font: 400 1.35rem/1.2 var(--pixel); }
+#tuning-form p, #tuning-form small { color: var(--muted); line-height: 1.4; }
+#tuning-form > label { display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+#tuning-form :is(select,input[type=text],input:not([type])) { max-width: 60%; }
+.tuning-sliders { display: grid; gap: .8rem; }
+.tuning-sliders label { display: grid; grid-template-columns: 1fr auto; align-items: baseline; }
+.tuning-sliders :is(input,small) { grid-column: span 2; }
+.tuning-sliders input { width: 100%; height: 24px; accent-color: var(--mint); }
+.tuning-sliders output { color: var(--diamond-full); font-variant-numeric: tabular-nums; }
+.tuning-actions { display: flex; gap: .45rem; flex-wrap: wrap; justify-content: end; }
+#tuning-status:empty { display: none; }
+#nino-comparison { margin-top: .65rem; }
+#nino-comparison p { margin: .55rem 0; color: var(--muted); }
+#nino-comparison table { width: 100%; border-collapse: collapse; text-align: center; font-variant-numeric: tabular-nums; }
+#nino-comparison :is(th,td) { padding: .3rem .15rem; border-bottom: 1px solid var(--line); }

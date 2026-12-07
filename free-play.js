@@ -90,6 +90,7 @@ function createFreePlay(makeEngine, portrait) {
 
     function controls() {
         const busy = Boolean(playing);
+        if (visible) $('open-tuning').disabled = busy;
         for (const id of ['free-x', 'free-y', 'free-angle', 'free-power']) $(id).disabled = busy || !!armed;
         for (const button of rack) {
             const team = button.dataset.freePiece;
@@ -133,7 +134,7 @@ function createFreePlay(makeEngine, portrait) {
         const dx = point.x - cue.x, dy = point.y - cue.y;
         const degrees = Math.round(Math.atan2(-dy, -dx) * 1800 / Math.PI) / 10;
         const diagonal = Math.hypot(engine.width, engine.height);
-        const percent = Math.min(100, Math.round(1000 * Math.hypot(dx, dy) / diagonal) / 10);
+        const percent = Math.round(10 * pointerPower(Math.hypot(dx, dy), diagonal)) / 10;
         angle = Math.PI + degrees * Math.PI / 180;
         aimDistance = percent * diagonal / 100;
         preview = null;
@@ -318,8 +319,7 @@ function createFreePlay(makeEngine, portrait) {
     $('controls').addEventListener('submit', event => {
         event.preventDefault();
         if (playing) return;
-        const updated = makeEngine({ width: +$('tableWidth').value * 4, height: +$('tableLength').value * 4,
-            friction: +$('friction').value });
+        const updated = makeEngine({ width: +$('tableWidth').value * 4, height: +$('tableLength').value * 4 });
         const layout = pieces.map(p => ({ team: p.team, x: p.x * updated.width / engine.width, y: p.y * updated.height / engine.height }));
         if (!layout.every(p => valid(p, p, layout, updated))) {
             say('Con queste misure alcuni pezzi si sovrappongono o toccano il bordo o il castello. Spostali prima di ridurre il tavolo.');
@@ -331,7 +331,11 @@ function createFreePlay(makeEngine, portrait) {
         resize();
         controls();
     });
-    return { resize, setVisible(value) {
+    return { resize, retune() {
+        engine = makeEngine({width:engine.width,height:engine.height});
+        preview = null;
+        controls();
+    }, setVisible(value) {
         visible = value;
         gesture = null;
         choosingAim = false;

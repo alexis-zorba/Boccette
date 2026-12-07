@@ -71,18 +71,20 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         const moments = {};
 
         const freeShot = Boolean(action.start);
-        const stepLimit = freeShot ? Math.max(4000, Math.ceil(push / drag) * 2) : 4000;
+        const stepLimit = Math.max(4000, Math.ceil(push / drag) * 2);
         for (let step = 0; step < stepLimit; step++) {
-            const { vx, vy } = cue;
             let railEvent = false;
             for (const ball of state) {
-                if (!ball.vx && !ball.vy) continue;
-                const oldX = ball.vx, oldY = ball.vy;
-                ball.update(width, height, friction);
-                if (freeShot && (oldX * ball.vx < 0 || oldY * ball.vy < 0)) railEvent = true;
-            }
-            if (vx * cue.vx < 0 || vy * cue.vy < 0) {
-                bounces.push({ x: cue.x, y: cue.y, rail: vy * cue.vy < 0 ? (vy > 0 ? 'bottom' : 'top') : (vx < 0 ? 'far' : 'start') });
+                if (!ball.vx && !ball.vy && !ball.spin) continue;
+                ball.update(width, height, friction, restitution, settings.grip ?? 0);
+                if (ball.railX || ball.railY) {
+                    railEvent = true;
+                    if (ball === cue) {
+                        for (const rail of [ball.railX, ball.railY]) {
+                            if (rail) bounces.push({x:cue.x, y:cue.y, rail});
+                        }
+                    }
+                }
             }
             for (let i = 0; i < state.length - 1; i++) {
                 const first = state[i];

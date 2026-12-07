@@ -11,7 +11,7 @@ function bindRailAim(table, { width, height, pointOf, available, pickStart, orig
         if (!start) return;
         const dx = start.x - p.x, dy = start.y - p.y;
         aim(Math.max(-88, Math.min(88, Math.atan2(dy, dx) * 180 / Math.PI)),
-            Math.min(100, 100 * Math.hypot(dx, dy) / Math.hypot(width, height)));
+            pointerPower(Math.hypot(dx, dy), Math.hypot(width, height)));
     }
     function reset() { armed = false; pointer = null; picking = false; }
     table.addEventListener('pointerdown', e => {

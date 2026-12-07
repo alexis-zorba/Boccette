@@ -92,7 +92,7 @@
                       <label>Corta Nino <input type="range" id="free-y" min="0" max="40" step="0.1"></label>
                       <label>Lunga Nino <input type="range" id="free-x" min="40" max="120" step="0.1"></label></div>
                     <div><dt><label for="free-angle">Direzione</label></dt><dd id="free-direction"></dd><input type="range" id="free-angle" min="-180" max="180" step="0.1"></div>
-                    <div title="Il 100% corrisponde alla diagonale del panno"><dt><label for="free-power">Forza</label></dt><dd id="free-strength"></dd><input type="range" id="free-power" min="0" max="100" step="0.1"></div>
+                    <div title="La sensibilità del puntatore si regola in Preferenze tiro"><dt><label for="free-power">Forza</label></dt><dd id="free-strength"></dd><input type="range" id="free-power" min="0" max="100" step="0.1"></div>
                   </dl>
                   <button type="button" class="primary-button" id="free-shoot">Tira</button>
                 </div>
@@ -109,16 +109,13 @@
                 </div>
                 <p id="message" role="status"></p>
             </div>
-            <details class="game-settings"><summary>Misure e scorrimento del tavolo</summary>
+            <details class="game-settings"><summary>Misure del tavolo libero</summary>
             <form id="controls" class="free-settings">
                 <label for="tableWidth">Lato lungo <small>cm</small>
                     <input type="number" id="tableWidth" value="277.0" min="100" max="500" step="0.1" required>
                 </label>
                 <label for="tableLength">Lato corto <small>cm</small>
                     <input type="number" id="tableLength" value="138.5" min="100" max="500" step="0.1" required>
-                </label>
-                <label for="friction">Scorrimento
-                    <input type="number" id="friction" value="0.965" min="0.8" max="0.999" step="0.001" required>
                 </label>
                 <button type="submit">Aggiorna tavolo</button>
             </form>
@@ -232,6 +229,7 @@
                 <label id="orbit-control" hidden>Ruota 3D <input id="orbit-angle" type="range" min="-180" max="180" value="0"><output id="orbit-value">0°</output></label>
                 <label title="Scala Nino di cinque in cinque"><input id="show-ruler" type="checkbox"> Righello</label>
                 <button hidden type="button" id="rotate-table"><span aria-hidden="true">↻</span> Ruota tavolo</button>
+                <button type="button" id="open-tuning" aria-haspopup="dialog" aria-controls="tuning-dialog">Preferenze tiro</button>
                 <button type="button" id="fullscreen"><span aria-hidden="true">⛶</span> <span id="fullscreen-label">Schermo intero</span></button>
             </div>
         </div>
@@ -239,6 +237,23 @@
 </main>
 <footer class="site-footer">Sviluppato da molder per gli amici boccettari, in onore di Nino Agliolo.</footer>
 
+<dialog id="tuning-dialog" aria-labelledby="tuning-title">
+    <form id="tuning-form">
+        <h2 id="tuning-title">Preferenze tiro</h2>
+        <p>Salva fino a tre configurazioni in questo browser. I valori si applicano dal prossimo tiro.</p>
+        <label>Configurazione <select id="tuning-slot"><option value="0">Personale 1</option><option value="1">Personale 2</option><option value="2">Personale 3</option></select></label>
+        <label>Nome <input id="tuning-name" maxlength="32" placeholder="Es. Panno di casa"></label>
+        <div class="tuning-sliders">
+            <label>Sensibilità puntatore <output for="pointerGain"></output><input id="pointerGain" type="range" min="0.5" max="2.5" step="0.05" value="1"><small id="pointer-example"></small></label>
+            <label>Scorrimento del panno <output for="cloth"></output><input id="cloth" type="range" min="0.8" max="0.999" step="0.001" value="0.965"><small>Più alto = più strada a parità di forza.</small></label>
+            <label>Restituzione della sponda <output for="railRestitution"></output><input id="railRestitution" type="range" min="0.60" max="0.95" step="0.01" value="0.80"><small>Quota di velocità restituita perpendicolarmente alla sponda.</small></label>
+            <label>Attrito laterale in sponda <output for="railGrip"></output><input id="railGrip" type="range" min="0" max="0.15" step="0.001" value="0.025"><small>Regola la presa tra gomma e boccia. A zero puoi ripetere il confronto senza effetto.</small></label>
+        </div>
+        <p id="tuning-status" role="status"></p>
+        <div class="tuning-actions"><button type="button" id="tuning-reset">Valori di base</button><button type="button" id="tuning-cancel">Annulla</button><button type="submit" class="primary-button">Salva e usa</button></div>
+    </form>
+</dialog>
+<script src="training-preferences.js"></script>
 <dialog id="shot-dialog" aria-labelledby="shot-title" aria-describedby="shot-detail">
     <p id="shot-caption"></p><h2 id="shot-title"></h2><p id="shot-detail"></p>
     <table id="shot-points" aria-label="Punti del tiro"><thead><tr><td></td><th scope="col">Bianco</th><th scope="col" id="shot-red-label"></th></tr></thead>
@@ -253,7 +268,7 @@
     <p id="guide-purpose"></p>
     <figure><div id="guide-diagram"></div><figcaption id="guide-caption"></figcaption></figure>
     <figure id="nino-low-pairs" hidden>
-        <figcaption>Segui il tratto dal ritorno che vuoi alla partenza sulla stessa corta.</figcaption>
+        <figcaption>Riferimenti del profilo attivo, con mira a B e forza al 60%. Segui il tratto dal ritorno desiderato alla partenza più vicina.</figcaption>
         <svg viewBox="0 0 320 147" role="img" aria-label="Ritorno 20, partenza 37. Ritorno 30, partenza 30. Ritorno 40, partenza 23." font-family="system-ui, sans-serif" font-size="15" font-weight="700">
             <text x="12" y="18" fill="#ffce88">Ritorno voluto</text>
             <text x="12" y="140" fill="#a7e4c3">Partenza</text>
@@ -265,10 +280,15 @@
     </figure>
     <ol id="guide-steps"></ol>
     <details id="guide-example"><summary>Mostra il tiro dell’esempio</summary><p id="guide-worked"></p></details>
+    <details id="nino-comparison" hidden>
+        <summary>Confronta i ritorni con e senza presa</summary>
+        <p>Stessa partenza, mira allo zero B, forza 60%. Si misura il primo ritorno sulla corta. La prova senza presa mantiene il panno e la restituzione del profilo attivo. Il trattino indica che la boccia si ferma prima del ritorno.</p>
+        <table aria-label="Riferimenti Nino basso"><thead><tr><th>Partenza</th><th>Senza presa</th><th>Profilo attivo</th><th>Scarto</th></tr></thead><tbody></tbody></table>
+    </details>
     <details id="nino-low-formula" hidden>
         <summary>Curiosità algoritmica · Dal ritorno alla partenza</summary>
         <p><strong>Partenza ≈ 30 + 0,7 × (30 − ritorno voluto)</strong></p>
-        <p>Per un ritorno al 20, il conto dà 30 + 0,7 × 10 = 37. Sul Training Table, con mira allo zero B e forza al 60%, la partenza 37 ha dato un ritorno al 20,0.</p>
+        <p>La formula descrive la taratura classica, con presa laterale zero, scorrimento 0,965 e restituzione 0,80. In queste condizioni, con mira allo zero B e forza al 60%, la partenza 37 torna al 20,0.</p>
         <p>Il coefficiente 0,7 arrotonda il rapporto 5/7 ricavato sul panno simulato. Abbiamo provato la stima per i ritorni dal 20 al 40, a passi di 5.</p>
     </details>
 </dialog>
@@ -292,32 +312,42 @@ class Ball {
         this.radius = diameter / 2;
         this.vx = 0;
         this.vy = 0;
+        this.spin = 0; // Angular velocity about the vertical axis, radians per simulation step.
         this.color = color;
         this.mass = 1; // Aggiunto massa
     }
 
-	update(tableWidth, tableHeight, friction) {
-		// Calcoliamo la nuova posizione
-		let newX = this.x + this.vx;
-		let newY = this.y + this.vy;
+    bounce(nx, ny, restitution, grip) {
+        const normal = this.vx * nx + this.vy * ny;
+        if (normal >= 0) return;
+        const normalImpulse = -(1 + restitution) * normal;
+        const tangent = -this.vx * ny + this.vy * nx;
+        const slip = tangent - this.radius * this.spin;
+        // I = 2/5 m r² for a solid sphere. Impulses here are per unit mass.
+        const limit = grip * normalImpulse;
+        const impulse = Math.max(-limit, Math.min(limit, -slip / 3.5));
+        this.vx += normalImpulse * nx - impulse * ny;
+        this.vy += normalImpulse * ny + impulse * nx;
+        this.spin -= 2.5 * impulse / this.radius;
+    }
 
-		// Controlliamo le collisioni con le pareti
-		if (newX - this.radius < 0) {
-			newX = this.radius;
-			this.vx = Math.abs(this.vx) * RESTITUTION;
-		} else if (newX + this.radius > tableWidth) {
-			newX = tableWidth - this.radius;
-			this.vx = -Math.abs(this.vx) * RESTITUTION;
-		}
-
-		if (newY - this.radius < 0) {
-			newY = this.radius;
-			this.vy = Math.abs(this.vy) * RESTITUTION;
-		} else if (newY + this.radius > tableHeight) {
-			newY = tableHeight - this.radius;
-			this.vy = -Math.abs(this.vy) * RESTITUTION;
-		}
-
+    update(tableWidth, tableHeight, friction, restitution = RESTITUTION, grip = 0) {
+        let newX = this.x + this.vx;
+        let newY = this.y + this.vy;
+        this.railX = this.railY = null;
+        if (newX < this.radius || newX > tableWidth - this.radius) {
+            const far = newX < this.radius;
+            newX = far ? this.radius : tableWidth - this.radius;
+            this.railX = far ? 'far' : 'start';
+            this.bounce(far ? 1 : -1, 0, restitution, grip);
+        }
+        if (newY < this.radius || newY > tableHeight - this.radius) {
+            const upper = newY < this.radius;
+            newY = upper ? this.radius : tableHeight - this.radius;
+            this.railY = upper ? 'top' : 'bottom';
+            this.bounce(0, upper ? 1 : -1, restitution, grip);
+        }
+        this.spin *= 0.999; // Cloth attenuates side spin between successive cushions.
 		// Aggiorniamo la posizione
 		this.x = newX;
 		this.y = newY;
@@ -404,9 +434,12 @@ function checkCollision(ball1, ball2) {
     const localMode = byId('open-local');
     const aiMode = byId('open-ai');
     const practiceMode = byId('open-practice');
-    const engine = createBoccetteEngine(Ball, checkCollision, BALL_DIAMETER, RESTITUTION);
-    const freeTable = createFreePlay(settings => createBoccetteEngine(Ball, checkCollision, BALL_DIAMETER, RESTITUTION, settings), () => boardPortrait);
-    const challenge = createBoccetteChallenge(engine, () => boardPortrait);
+    const makeEngine = (settings = {}, tuning = shotTuning) =>
+        createBoccetteEngine(Ball, checkCollision, BALL_DIAMETER, tuning.railRestitution,
+            {friction:tuning.cloth, grip:tuning.railGrip, ...settings});
+    const engine = makeEngine();
+    const freeTable = createFreePlay(makeEngine, () => boardPortrait);
+    const challenge = createBoccetteChallenge(engine, () => boardPortrait, makeEngine({}, tuningValues()));
     const rotate = byId('rotate-table');
     const fullscreen = byId('fullscreen');
     const tableStyle = getComputedStyle(table);
@@ -420,16 +453,15 @@ function checkCollision(ball1, ball2) {
     const radius = BALL_DIAMETER / 2;
     const longRail = tableWidth - 2 * radius;
     const shortRail = tableHeight - 2 * radius;
-    const practiceFriction = 0.965;
     const practiceSpeed = 12;
     const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
-    // With these speed and friction settings, the reference shot returns to 30.09.
+    // Keep the original aiming mark fixed when the cushion or cloth tuning changes.
     const zeroB = { x: tableWidth - radius - longRail * 0.70478, y: tableHeight - radius };
     const techniques = [
         {
             id: 'probe',
             name: 'Tiro di prova',
-            description: 'Lo zero A è il primo riferimento interno contando dall’estremità 40 della corta. Parti da lì e mira allo zero B: il tiro campione torna allo zero A dopo tre sponde.',
+            description: 'Lo zero A è il primo riferimento interno contando dall’estremità 40 della corta. Parti da lì e mira allo zero B: verifica dove torna il tiro campione sulla tua corta.',
             values: [30]
         },
         {
@@ -441,7 +473,7 @@ function checkCollision(ball1, ball2) {
         {
             id: 'low',
             name: 'Nino basso',
-            description: 'Segui il Nino fino al ritorno sulla corta di partenza. Nel simulatore il tiro 30 torna al 30; spostare la partenza di 5 punti sposta il ritorno di circa 7 nel verso opposto.',
+            description: 'Segui il Nino fino al ritorno sulla corta di partenza. La presa della gomma cambia il ritorno. Nella guida trovi i riferimenti misurati con il tuo profilo.',
             values: [23, 30, 37]
         },
         {
@@ -484,7 +516,7 @@ function checkCollision(ball1, ball2) {
         }
     }
 
-    function simulate(value, target, example = false) {
+    function simulate(value, target, example = false, tuning = shotTuning) {
         const ball = new Ball(tableWidth - radius, startY(value), BALL_DIAMETER, 'white');
         const dx = zeroB.x - ball.x;
         const dy = zeroB.y - ball.y;
@@ -493,13 +525,13 @@ function checkCollision(ball1, ball2) {
         ball.applyForce(speed * Math.cos(heading), speed * Math.sin(heading));
         const path = [{ x: ball.x, y: ball.y }];
         const bounces = [];
-        const limit = technique.id === 'probe' || technique.id === 'low' ? 4 : 3;
+        const returning = technique.id === 'probe' || technique.id === 'low';
+        const limit = returning ? 12 : 3;
         const onCloth = technique.id === 'fly' || technique.id === 'middle';
         let crossing = null;
         while (bounces.length < limit && path.length < 5000 && (ball.vx || ball.vy)) {
             const previous = path[path.length - 1];
-            const { vx, vy } = ball;
-            ball.update(tableWidth, tableHeight, practiceFriction);
+            ball.update(tableWidth, tableHeight, tuning.cloth, tuning.railRestitution, tuning.railGrip);
             if (onCloth && bounces.length === 2 && previous.x < target.x && ball.x >= target.x) {
                 const fraction = (target.x - previous.x) / (ball.x - previous.x);
                 crossing = { x: target.x, y: previous.y + (ball.y - previous.y) * fraction };
@@ -508,10 +540,44 @@ function checkCollision(ball1, ball2) {
             }
             const point = { x: ball.x, y: ball.y };
             path.push(point);
-            if (vx * ball.vx < 0) bounces.push({ ...point, rail: vx > 0 ? 'destra' : 'sinistra' });
-            if (vy * ball.vy < 0) bounces.push({ ...point, rail: vy > 0 ? 'basso' : 'alto' });
+            if (ball.railX) bounces.push({ ...point, rail: ball.railX === 'start' ? 'destra' : 'sinistra' });
+            if (returning && ball.railX === 'start') break;
+            if (ball.railY) bounces.push({ ...point, rail: ball.railY === 'bottom' ? 'basso' : 'alto' });
         }
         return { path, bounces, crossing };
+    }
+
+    function returnReading(trial) {
+        const last = trial.bounces.at(-1);
+        return last?.rail === 'destra' ? engine.departureValue(last.y) : null;
+    }
+
+    let calibration;
+    function lowReferences() {
+        if (calibration) return calibration;
+        const samples = [];
+        for (let start = 0.5; start <= 40; start += 0.5) {
+            const trial = simulate(start, targetFor(30), true);
+            const arrival = returnReading(trial);
+            if (arrival !== null) samples.push({start, arrival, rails:trial.bounces.map(hit => hit.rail).join('/')});
+        }
+        // Keep the low Nino route, including the limiting case at the far end of the short rail.
+        const branch = samples.filter(s => s.rails === 'basso/sinistra/alto/destra' ||
+            (s.rails === 'basso/sinistra/destra' && s.arrival > 39.8));
+        function nearest(target) {
+            let best = null;
+            for (const sample of branch) {
+                if (!best || Math.abs(sample.arrival-target) < Math.abs(best.arrival-target)) best = sample;
+            }
+            return best && Math.abs(best.arrival-target) <= 1 ? best : null;
+        }
+        const noGrip = {...shotTuning, railGrip:0};
+        const comparison = [23,25,26,26.5,30,33.5,34,35,37].map(start => ({
+            start, current:samples.find(sample => sample.start === start)?.arrival ?? null,
+            classic:returnReading(simulate(start, targetFor(30), true, noGrip))
+        }));
+        calibration = {nearest,comparison};
+        return calibration;
     }
 
     const drawLabel = (...args) => view.label(...args);
@@ -646,14 +712,16 @@ function checkCollision(ball1, ball2) {
 
     byId('school-guide').addEventListener('click', () => {
         const sample = { probe: 30, rail: 60, low: 23, fly: 28, middle: 27 }[technique.id];
-        const from = { probe: 30, rail: 30, low: 35, fly: 14, middle: 27 }[technique.id];
+        const refs = technique.id === 'low' ? lowReferences() : null;
+        const from = technique.id === 'low' ? refs.nearest(sample)?.start ?? 30 :
+            { probe: 30, rail: 30, fly: 14, middle: 27 }[technique.id];
         const target = targetFor(sample), start = { x: tableWidth - radius, y: startY(from) };
         const demo = simulate(from, target, true);
         const construction = technique.id === 'fly' ? [{ x: radius, y: startY(5) }, target, { x: start.x, y: startY(sample) }] :
             technique.id === 'middle' ? [target, start] : [];
         const aiming = [start, zeroB];
         openTechniqueGuide(technique.id, technique.name, {
-            start, target, zeroB, construction, aiming,
+            start, target, zeroB, construction, aiming, refs, sampleStart:from, measuredReturn:returnReading(demo),
             route: [start, ...demo.bounces, ...(demo.crossing ? [demo.crossing] : [])],
             marks: technique.id === 'fly' ? [{ ...construction[0], label: '5' }, { ...construction.at(-1), label: '28' }] : []
         });
@@ -664,26 +732,28 @@ function checkCollision(ball1, ball2) {
         const target = targetFor(value);
         const divide = technique.id === 'rail' || technique.id === 'fly';
         const returnShot = technique.id === 'probe' || technique.id === 'low';
-        const expected = technique.id === 'low' ? 30 + (30 - value) * 5 / 7 : divide ? value / 2 : value;
+        const expected = technique.id === 'low' ? lowReferences().nearest(value)?.start : divide ? value / 2 : value;
         shot ??= simulate(selected, target);
         const count = document.createElement('strong');
         if (divide) count.textContent = value + ' ÷ 2 = ' + format.format(expected);
-        else if (technique.id === 'probe') count.textContent = 'Tiro di prova · 30 → 30';
-        else if (technique.id === 'low') count.textContent = 'Stima del simulatore · 30 + (30 − ' + value + ') × 5 ÷ 7 ≈ ' + expected;
+        else if (technique.id === 'probe') count.textContent = 'Tiro di prova · partenza 30';
+        else if (technique.id === 'low') count.textContent = 'Ritorno richiesto ' + value + ' · profilo attivo';
         else count.textContent = 'Proiezione in mezzeria · ' + value;
         const selectedText = 'Hai scelto ' + format.format(selected) + '. ' +
-            (selected === expected ? 'Partenza corretta.' : 'La partenza prevista è ' + format.format(expected) + '.');
+            (expected === undefined ? 'Con questa taratura il percorso campione non arriva entro un punto dal bersaglio.' :
+             selected === expected ? 'Partenza corretta.' : 'La partenza prevista è ' + format.format(expected) + '.');
         const last = shot.bounces[shot.bounces.length - 1];
         const rails = { alto: 'lunga destra guardando dalla partenza', basso: 'lunga sinistra guardando dalla partenza', sinistra: 'corta opposta', destra: 'corta di partenza' };
         let observed;
         if (shot.crossing) {
             const distance = Math.abs(shot.crossing.y - target.y) / shortRail;
             observed = 'Sul panno il tiro passa a ' + format.format(distance * 40) + ' punti dal bersaglio.';
-        } else if (last?.rail === 'destra' && (technique.id === 'rail' || returnShot) && shot.bounces.length >= (returnShot ? 4 : 3)) {
+        } else if (last?.rail === 'destra' && (technique.id === 'rail' || returnShot) && (returnShot || shot.bounces.length >= 3)) {
             const actual = 40 * (1 - (last.y - radius) / shortRail);
             const deviation = Math.abs(actual - value);
             observed = (returnShot ? 'Ritorno simulato a ' : 'Arrivo simulato al ') + format.format(actual) +
-                ' · scarto ' + format.format(deviation) + ' punti.';
+                ' · scarto ' + format.format(deviation) + ' punti.' +
+                (returnShot ? ' Corta raggiunta alla battuta ' + shot.bounces.length + '.' : '');
         } else if (technique.id === 'rail' && shot.bounces.length === 3 && last.rail === 'alto' && last.x >= tableWidth / 2) {
             const actual = 40 + 80 * (tableWidth - radius - last.x) / longRail;
             observed = 'Arrivo simulato al ' + format.format(actual) + ' · scarto ' + format.format(Math.abs(actual - value)) + ' punti.';
@@ -759,6 +829,7 @@ function checkCollision(ball1, ball2) {
             free: 'Tavolo libero', local: 'Due giocatori', ai: 'Giocatore contro AI' }[mode];
         const panel = document.querySelector('.board-content:not([hidden]) .table-panel');
         panel.querySelector('.table-help').before(document.querySelector('.workspace-bar'));
+        byId('open-tuning').disabled = false;
         if (challengeMode) challenge.open(mode);
         freeTable.setVisible(free);
     }
@@ -869,6 +940,12 @@ function checkCollision(ball1, ball2) {
         if (event.key === 'Escape' && !document.fullscreenElement) setFullscreen(false);
     });
 
+    bindShotPreferences(() => {
+        calibration = null;
+        freeTable.retune();
+        challenge.retune(makeEngine());
+        reset();
+    });
     setTechnique(technique, caseIndex);
     switchMode('school');
     if (location.hash === '#sponde-e-accosto') switchMode('practice');
