@@ -34,7 +34,7 @@ function pointerPower(distance, diagonal) {
 function bindShotPreferences(onSave) {
     const el = id => document.getElementById(id);
     const dialog = el('tuning-dialog'), selector = el('tuning-slot');
-    const fmt = new Intl.NumberFormat('it-IT', {maximumFractionDigits:3});
+    const fmt = new Intl.NumberFormat('it-IT', {maximumFractionDigits:4});
     function updateLabels() {
         for (const field of tuningFields) {
             tuningForm.querySelector('output[for="' + field.id + '"]').value =
