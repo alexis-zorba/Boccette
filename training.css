@@ -207,15 +207,16 @@ input[type="number"] {
 .free-settings label { font-size: .85rem; color: var(--muted); }
 .free-settings input[type="number"] { display: block; margin-top: .3rem; }
 .free-rack, .free-shot-controls { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: .5rem .85rem; }
-.free-rack { padding-bottom: .65rem; }
+.free-toolbar { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: .45rem 1.15rem; padding: .5rem; background: var(--panel); border-bottom: 1px solid var(--line); margin-bottom: .5rem; }
+.free-readings { display: flex; flex-wrap: wrap; justify-content: center; gap: .3rem 1rem; margin: 0; }
+.free-readings dt { font-size: .73rem; color: var(--muted); }
+.free-readings dd { margin: .1rem 0 0; font-size: .86rem; font-weight: 650; color: var(--mint); font-variant-numeric: tabular-nums; }
 .free-rack button { display: inline-flex; align-items: center; gap: .4rem; touch-action: none; user-select: none; cursor: grab; }
 .free-rack button::before { content: ''; width: .82rem; height: .82rem; border-radius: 50%; background: #fff3d4; }
 .free-rack [data-free-piece="red"]::before { background: #ef796f; }
 .free-rack [data-free-piece="jack"]::before { background: var(--pallino); width: .76rem; height: .76rem; }
 .free-rack [aria-pressed="true"] { border-color: var(--mint); }
 .free-shot-controls { margin-top: .75rem; }
-.free-power { display: grid; grid-template-columns: 1fr auto; gap: .1rem .5rem; font-size: .86rem; }
-.free-power input { grid-column: span 2; accent-color: var(--diamond-full); }
 .ghost-toggle { display: flex; align-items: center; gap: .35rem; padding: .35rem 0; font-size: .86rem; cursor: pointer; }
 .ghost-toggle input { accent-color: var(--mint); }
 

@@ -59,7 +59,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         const snapshot = () => state.map(({ x, y, team }) => ({ x, y, team }));
         if (capture) frames.push({ objects: snapshot(), fallen: [] });
         const track = capture ? [{ x: cue.x, y: cue.y }] : [];
-        const push = speed(action.power);
+        const push = action.launchSpeed ?? speed(action.power);
         cue.applyForce(Math.cos(action.angle) * push, Math.sin(action.angle) * push);
         let missedJack = jack ? distance(cue, jack) : Infinity;
         const moments = {};

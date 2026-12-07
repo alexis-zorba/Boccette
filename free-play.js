@@ -9,10 +9,12 @@ function createFreePlay(makeEngine, portrait) {
     const names = { white: 'una bianca', red: 'una rossa', jack: 'il pallino' };
     let engine = makeEngine({});
     let pieces = [{ team: 'white', x: 875, y: 180 }];
-    let cue = pieces[0], angle = Math.PI;
+    let cue = pieces[0], angle = Math.PI, aimDistance = 0;
+    const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+    const shotLength = 50; // Original free-table launch speed: pointer distance in table pixels / 50.
     let visible = false, armed = null, gesture = null, choosingAim = false;
     let preview = null, last = null, playing = null, raf = 0;
-    let scale = 1;
+    let scale = 1, aimFrame = 0;
 
     function say(text) { $('message').textContent = text; }
     function valid(ball, point, layout = pieces, e = engine) {
@@ -25,8 +27,8 @@ function createFreePlay(makeEngine, portrait) {
     function shot() {
         if (!preview) {
             const order = [...pieces.filter(p => p !== cue), cue];
-            const result = engine.run(order.slice(0, -1), { start: cue, angle, power: +$('free-power').value }, 'white', true);
-            preview = { order, result, start: order.map(({ x, y }) => ({ x, y })) };
+            const result = engine.run(order.slice(0, -1), { start: cue, angle, launchSpeed: aimDistance / shotLength }, 'white', true);
+            preview = { order, result, angle, aimDistance, start: order.map(({ x, y }) => ({ x, y })) };
         }
         return preview;
     }
@@ -62,8 +64,19 @@ function createFreePlay(makeEngine, portrait) {
 
     function draw() {
         if (!visible) return;
+        const recorded = playing?.shot ?? last;
+        const origin = gesture?.ball === cue && gesture.point && !gesture.aiming ? gesture.point : recorded?.start.at(-1) ?? cue;
+        const length = recorded?.aimDistance ?? aimDistance;
+        const heading = recorded?.angle ?? angle;
+        const degrees = Math.round(Math.atan2(-Math.sin(heading), -Math.cos(heading)) * 180 / Math.PI);
+        $('free-origin').textContent = format.format((engine.width - origin.x) / 4) + ' cm dalla corta · ' +
+            format.format(origin.y / 4) + ' cm dalla lunga destra';
+        $('free-direction').textContent = !length ? '—' : degrees === 0 ? '0° avanti' : Math.abs(degrees) === 180 ? '180° indietro' :
+            Math.abs(degrees) + '° a ' + (degrees > 0 ? 'destra' : 'sinistra');
+        $('free-strength').textContent = format.format(100 * length / Math.hypot(engine.width, engine.height)) +
+            '% · ' + format.format(length / 4) + ' cm di mira';
         const showCue = $('showGhost').checked, showHit = $('show-hit').checked;
-        const data = playing?.shot ?? last ?? ((!gesture && !armed && (showCue || showHit)) ? shot() : null);
+        const data = recorded ?? (aimDistance && (!gesture || gesture.aiming) && !armed && (showCue || showHit) ? shot() : null);
         const result = data?.result;
         const end = playing ? playing.frame : (result?.frames.length ?? 1) - 1;
         const frame = playing ? result.frames[end] : null;
@@ -80,7 +93,7 @@ function createFreePlay(makeEngine, portrait) {
         }
         const shown = frame?.objects ?? pieces;
         for (const ball of shown) {
-            const p = gesture?.ball === ball && gesture.moved && gesture.point ? gesture.point : ball;
+            const p = gesture?.ball === ball && !gesture.aiming && gesture.moved && gesture.point ? gesture.point : ball;
             circle(p.x, p.y, engine.diameterFor(ball) / 2, colors[ball.team]);
         }
         if (gesture?.fresh && gesture.point) {
@@ -88,14 +101,14 @@ function createFreePlay(makeEngine, portrait) {
             circle(gesture.point.x, gesture.point.y, engine.diameterFor(gesture.ball) / 2, colors[gesture.ball.team]);
             ctx.globalAlpha = 1;
         }
-        if (!playing && !gesture) {
+        if (!playing && (!gesture || gesture.aiming)) {
             circle(cue.x, cue.y, engine.radius + 4, '#a7e4c3', true);
-            if (!last) {
+            if (!last && aimDistance > 0) {
                 ctx.strokeStyle = '#a7e4c3';
                 ctx.lineWidth = 2;
                 ctx.beginPath();
-                ctx.moveTo(cue.x + 17 * Math.cos(angle), cue.y + 17 * Math.sin(angle));
-                ctx.lineTo(cue.x + 48 * Math.cos(angle), cue.y + 48 * Math.sin(angle));
+                ctx.moveTo(cue.x, cue.y);
+                ctx.lineTo(cue.x + aimDistance * Math.cos(angle), cue.y + aimDistance * Math.sin(angle));
                 ctx.stroke();
             }
         }
@@ -109,11 +122,9 @@ function createFreePlay(makeEngine, portrait) {
             button.disabled = busy || (team !== 'jack' && pieces.filter(b => b.team === team).length >= 4);
             button.setAttribute('aria-pressed', String(armed === team));
         }
-        $('free-shoot').disabled = busy || !!armed;
-        $('free-power').disabled = busy;
+        $('free-shoot').disabled = busy || !!armed || !aimDistance || !!last;
         $('free-repeat').hidden = !last || busy;
         $('controls').querySelector('button').disabled = busy;
-        $('free-power-value').value = $('free-power').value + '%';
         draw();
     }
 
@@ -129,6 +140,19 @@ function createFreePlay(makeEngine, portrait) {
         const y = (event.clientY - bounds.top) / bounds.height;
         return portrait() ? { x: y * engine.width, y: (1 - x) * engine.height } :
             { x: x * engine.width, y: y * engine.height };
+    }
+
+    function aimAt(point) {
+        const dx = point.x - cue.x, dy = point.y - cue.y;
+        angle = Math.atan2(dy, dx);
+        aimDistance = Math.hypot(dx, dy);
+        preview = null;
+        $('free-shoot').disabled = aimDistance === 0;
+        if (!aimFrame) aimFrame = requestAnimationFrame(() => { aimFrame = 0; draw(); });
+    }
+
+    function onCloth(p) {
+        return p.x >= 0 && p.y >= 0 && p.x <= engine.width && p.y <= engine.height;
     }
 
     function nearest(point) {
@@ -157,18 +181,27 @@ function createFreePlay(makeEngine, portrait) {
         const team = origin.dataset.freePiece ?? armed;
         const existing = team === 'jack' ? pieces.find(p => p.team === 'jack') : null;
         const ball = team ? existing ?? { team } : nearest(point);
-        gesture = { id: event.pointerId, origin, ball, fresh: !!team && !existing, rackTeam: origin.dataset.freePiece,
+        gesture = { id: event.pointerId, origin, ball, aiming: choosingAim && !team, fresh: !!team && !existing, rackTeam: origin.dataset.freePiece,
             placing: Boolean(team), x: event.clientX, y: event.clientY, moved: false };
+        if (gesture.aiming) aimAt(point);
         origin.setPointerCapture(event.pointerId);
         event.preventDefault();
     }
 
     function move(event) {
-        if (!gesture || event.pointerId !== gesture.id) return;
+        if (!gesture) {
+            if (choosingAim && !playing && event.currentTarget === table && event.pointerType !== 'touch') aimAt(pointOf(event));
+            return;
+        }
+        if (event.pointerId !== gesture.id) return;
         const g = gesture;
         g.moved ||= Math.hypot(event.clientX - g.x, event.clientY - g.y) > 3;
         if (!g.moved) return;
         g.point = pointOf(event);
+        if (g.aiming) {
+            if (onCloth(g.point)) aimAt(g.point);
+            return;
+        }
         draw();
     }
 
@@ -178,6 +211,21 @@ function createFreePlay(makeEngine, portrait) {
         const g = gesture;
         gesture = null;
         const p = pointOf(event);
+        if (g.aiming) {
+            if (onCloth(p)) {
+                if (!g.moved && g.ball === cue) {
+                    choosingAim = false;
+                    aimDistance = 0;
+                    preview = null;
+                    say('');
+                } else {
+                    aimAt(p);
+                    if (aimDistance > 0) launch();
+                }
+            }
+            controls();
+            return;
+        }
         if (g.rackTeam && !g.moved) { arm(g.rackTeam); return; }
         if (!g.placing && g.ball && g.moved && document.elementFromPoint(event.clientX, event.clientY)?.closest('.free-rack')) {
             const otherWhite = pieces.find(b => b !== g.ball && b.team === 'white');
@@ -206,12 +254,13 @@ function createFreePlay(makeEngine, portrait) {
             invalidate();
             cue = g.ball;
             choosingAim = true;
-            say('Bianca selezionata. Tocca il bersaglio o il panno per mirare.');
+            aimDistance = 0;
+            say('Allontanati dalla bianca per aumentare la forza. Clicca o solleva il dito per tirare. Tocca di nuovo la bianca per annullare.');
         } else {
             invalidate();
             choosingAim = false;
             const target = g.ball ?? p;
-            angle = Math.atan2(target.y - cue.y, target.x - cue.x);
+            aimAt(target);
         }
         controls();
     }
@@ -241,8 +290,8 @@ function createFreePlay(makeEngine, portrait) {
             '.' + (accosto ? ' Accosto in questa posizione (bianco–rosso) ' + accosto.white + '–' + accosto.red + '.' : ''));
         controls();
     }
-    $('free-shoot').addEventListener('click', () => {
-        if (playing || armed || gesture) return;
+    function launch() {
+        if (playing || armed || gesture || !aimDistance || last) return;
         choosingAim = false;
         const data = shot();
         last = null;
@@ -260,13 +309,13 @@ function createFreePlay(makeEngine, portrait) {
             raf = requestAnimationFrame(advance);
         }
         raf = requestAnimationFrame(advance);
-    });
+    }
+    $('free-shoot').addEventListener('click', launch);
     $('free-repeat').addEventListener('click', () => {
         last.order.forEach((ball, i) => Object.assign(ball, last.start[i]));
         invalidate();
         controls();
     });
-    $('free-power').addEventListener('input', () => { invalidate(); controls(); });
     for (const id of ['showGhost', 'show-hit']) $(id).addEventListener('change', draw);
 
     function sizeBoard() {
@@ -326,6 +375,7 @@ function createFreePlay(makeEngine, portrait) {
     return { resize, setVisible(value) {
         visible = value;
         gesture = null;
+        choosingAim = false;
         if (playing && !visible) { cancelAnimationFrame(raf); finish(); }
         if (visible) { resize(); controls(); }
     } };

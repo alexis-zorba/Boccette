@@ -70,13 +70,20 @@
         <section id="free-play" class="board-content" aria-labelledby="free-title" hidden>
             <div class="lesson-intro">
                 <h1 id="free-title">Gioco libero</h1>
-                <p>Trascina i pezzi dai pulsanti al panno o riportali sui pulsanti per toglierli. Tocca la bianca da tirare, poi il bersaglio o un punto vicino alla sponda per mirare.</p>
+                <p>Trascina le bocce per disporle. Clicca la bianca, muovi il mouse verso il bersaglio e clicca per tirare. Più allontani il puntatore dalla bianca, più forte tiri. Su touch, tocca la bianca, poi premi sul panno, regola la mira e solleva il dito.</p>
             </div>
             <div class="table-panel free-panel">
-                <div class="free-rack" role="group" aria-label="Pezzi da trascinare sul tavolo">
+                <div class="free-toolbar">
+                  <div class="free-rack" role="group" aria-label="Pezzi da trascinare sul tavolo">
                     <button type="button" data-free-piece="white">+ Bianca</button>
                     <button type="button" data-free-piece="red">+ Rossa</button>
                     <button type="button" data-free-piece="jack">+ Pallino</button>
+                  </div>
+                  <dl class="free-readings" aria-label="Dati del tiro">
+                    <div><dt>Partenza bianca</dt><dd id="free-origin"></dd></div>
+                    <div><dt>Direzione</dt><dd id="free-direction"></dd></div>
+                    <div title="Il 100% corrisponde alla diagonale del panno"><dt>Forza</dt><dd id="free-strength"></dd></div>
+                  </dl>
                 </div>
                 <div id="free-viewport">
                     <div id="game-container">
@@ -87,8 +94,6 @@
                 <div class="free-shot-controls">
                     <label class="ghost-toggle"><input type="checkbox" id="showGhost"> Traiettoria della boccetta lanciata</label>
                     <label class="ghost-toggle"><input type="checkbox" id="show-hit"> Traiettoria della prima palla colpita</label>
-                    <label class="free-power">Forza <output id="free-power-value" for="free-power">35%</output>
-                        <input type="range" id="free-power" min="0" max="100" step="0.5" value="35"></label>
                     <button type="button" class="primary-button" id="free-shoot">Tira</button>
                     <button type="button" id="free-repeat" hidden>Ripeti posizione</button>
                 </div>
