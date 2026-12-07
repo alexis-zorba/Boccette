@@ -18,7 +18,7 @@ function createBoccetteEngine(Ball, collide, ballDiameter, restitution, settings
         ['top', 'bottom'], ['bottom', 'top'], ['far', 'top'], ['far', 'bottom']];
     const pins = [[0, 0], [24, 0], [-24, 0], [0, 24], [0, -24]]
         .map(([x, y], i) => ({ x: width / 2 + x, y: height / 2 + y, points: i === 0 ? 4 : 2 }));
-    const defaults = Object.freeze({ principiante: 5, amatore: 3, professionista: 1 });
+    const defaults = Object.freeze({ principiante: 3, amatore: 1, professionista: 0.1 });
     const other = team => team === 'white' ? 'red' : 'white';
     const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
     const toRadians = degrees => degrees * Math.PI / 180;

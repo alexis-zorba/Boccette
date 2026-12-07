@@ -13,8 +13,9 @@ function createBoccetteChallenge(engine, portrait) {
     const { width, height, radius, pins, other } = engine;
     const margin = 31;
     const palette = { white: '#fff3d4', red: '#ef796f', jack: getComputedStyle(table).getPropertyValue('--pallino').trim() };
-    const storageKey = 'boccette-ai-ranges-v1';
+    const storageKey = 'boccette-ai-ranges-v2';
     const format = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 1 });
+    const errorFormat = new Intl.NumberFormat('it-IT', { maximumFractionDigits: 3, signDisplay: 'exceptZero' });
     const startInputs = [20, 0, 30];
     const scenarios = [
         {
@@ -77,7 +78,15 @@ function createBoccetteChallenge(engine, portrait) {
     let raf = 0;
     let search = null;
     let ranges = { ...engine.defaults };
-    try { ranges = engine.normalizeRanges(JSON.parse(localStorage.getItem(storageKey))); } catch {}
+    try {
+        let saved = JSON.parse(localStorage.getItem(storageKey));
+        if (!saved) {
+            const previous = JSON.parse(localStorage.getItem('boccette-ai-ranges-v1'));
+            const previousDefaults = { principiante: 5, amatore: 3, professionista: 1 };
+            saved = Object.fromEntries(Object.entries(previous ?? {}).filter(([key, value]) => value !== previousDefaults[key]));
+        }
+        ranges = engine.normalizeRanges(saved);
+    } catch {}
 
     function freshPractice(index) {
         return { mode: 'practice', index, objects: scenarios[index].objects.map(item => ({ ...item })),
@@ -388,7 +397,7 @@ function createBoccetteChallenge(engine, portrait) {
             active.objects = outcome.objects;
             active.remaining[team]--;
             for (const color of ['white', 'red']) active.points[color] += outcome.points[color];
-            active.note = (error === null ? '' : 'Scarto AI ' + (error >= 0 ? '+' : '') + format.format(error) + '° su ±' + format.format(range) + '°. ') +
+            active.note = (error === null ? '' : 'Scarto AI ' + errorFormat.format(error) + '° su ±' + format.format(range) + '°. ') +
                 'Birilli: ' + outcome.points.white + '–' + outcome.points.red + '.';
             const next = engine.nextTeam(active.objects, active.remaining, team);
             if (next) active.team = next;
