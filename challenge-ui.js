@@ -521,9 +521,20 @@ function createBoccetteChallenge(engine, portrait) {
         const contact = first ? trial.frames[trial.moments.contact].objects.at(-1) : trial.objects.at(-1);
         const target = id === 'pins' ? objects[1] : objects[0];
         const route = [start, ...rails, contact];
+        let pinAim;
+        if (id === 'pins') {
+            const pin = pins[trial.pinHits[0].pin];
+            const gap = engine.distance(target, pin);
+            const ghost = {x: target.x - 2*radius*(pin.x-target.x)/gap, y: target.y - 2*radius*(pin.y-target.y)/gap};
+            const reflectedX = 2*radius - ghost.x;
+            const idealY = start.y + (ghost.y-start.y)*(radius-start.x)/(reflectedX-start.x);
+            pinAim = {pin, ghost, radius, ghostReading: format.format(engine.departureValue(ghost.y)),
+                idealReading: format.format(engine.departureValue(idealY)), railReading: format.format(engine.departureValue(rails[0].y)),
+                points: trial.points.white};
+        }
         openTechniqueGuide(id, sample?.name ?? (id === 'approach' ? 'Leggi il tavolo · Accostare' : 'Leggi il tavolo · Colpire il boccino'), {
             start, target, objects, route, aiming: route.slice(0, 2), marks: rails.map((hit, i) => ({ ...hit, label: String(i + 1) })),
-            construction: id === 'pins' ? [contact, target, pins[0]] : [],
+            pinAim, construction: pinAim ? [pinAim.ghost, target, pinAim.pin] : [],
             targetPath: id === 'pins' ? trial.frames.map(f => f.objects[1]) : [],
             reading: 'Partenza sulla corta ' + format.format(position) + ', lunga 40. Direzione ' + format.format(direction) +
                 '°, forza ' + format.format(power) + '%.'

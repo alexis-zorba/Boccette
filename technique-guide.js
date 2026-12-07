@@ -65,11 +65,11 @@ const techniqueLessons = {
         worked: 'La bianca passa sulla lunga, sulla corta opposta e infine sul boccino. Entrambi i riferimenti servono a ripetere il tiro.'
     },
     pins: {
-        purpose: 'Scegli il lato della rossa da colpire per mandarla sul castello.',
-        steps: ['Unisci il centro della rossa al birillo scelto. Prolunga questa linea dietro la rossa, dalla parte opposta al birillo.',
-            'Immagina una bianca tangente alla rossa su quel prolungamento. Il suo centro è a un diametro dal centro della rossa: è il punto verso cui deve arrivare la battente.',
-            'Nel caso illustrato la bianca arriva da dietro, dopo la corta opposta. Controlla la posizione delle due bocce al primo contatto e poi segui la rossa.'],
-        worked: 'Il tiro verificato manda la rossa sul castello. Nella traccia dell’esempio la linea corallo segue la rossa dopo l’urto.'
+        purpose: 'Passa dalla corta opposta per colpire la rossa sul lato che la spinge verso il castello.',
+        steps: ['Scegli il primo birillo. Nel disegno è il bianco più vicino alla rossa. Unisci i loro centri e prolunga la linea oltre la rossa, verso la corta opposta. Su quel prolungamento immagina una bianca appoggiata alla rossa. Il suo centro G si trova a un diametro dal centro della rossa.',
+            'Trova la battuta. Immagina che la corta opposta sia uno specchio. Copia G dall’altra parte, alla stessa distanza dalla sponda e alla stessa altezza: ottieni G′. Guarda da P verso G′. Dove questa retta attraversa la corta trovi la prima stima del punto di mira.',
+            'Parti da corta 27,5 e lunga 40. Mira sulla corta opposta tra 20 e 30, appena dal lato del 20 rispetto a metà intervallo. All’andata la bianca deve passare accanto alla rossa. Al ritorno il suo centro deve raggiungere G: è da quel lato che la rossa parte verso il birillo.'],
+        worked: 'Per ripetere il tiro usa questi valori sul tavolo.'
     },
     approach: {
         purpose: 'Prendi il punto anche quando il pallino è già coperto da una rossa.',
@@ -93,7 +93,15 @@ function openTechniqueGuide(id, title, scene) {
     document.getElementById('guide-title').textContent = title;
     document.getElementById('guide-purpose').textContent = lesson.purpose;
     document.getElementById('guide-steps').replaceChildren(...lesson.steps.map(step => Object.assign(document.createElement('li'), { textContent: step })));
-    document.getElementById('guide-worked').textContent = [lesson.worked, scene.reading].filter(Boolean).join(' ');
+    const worked = document.getElementById('guide-worked');
+    worked.textContent = [lesson.worked, scene.reading].filter(Boolean).join(' ');
+    if (scene.pinAim) {
+        const a = scene.pinAim;
+        worked.textContent += ' La proiezione di G sulla corta vale ' + a.ghostReading +
+            '. Da P alla corta ci sono 8 intervalli di lunga, dalla corta a G circa 3. Sullo specchio ideale percorri 8 degli 11 intervalli totali prima della battuta. Il conto è 27,5 + (' +
+            a.ghostReading + ' − 27,5) × 8/11 ≈ ' + a.idealReading + '. Nel replay «Prima sponda» misura ' + a.railReading +
+            ': la sponda simulata frena il rimbalzo. Seleziona «Primo contatto» e controlla che la bianca sia sul lato della rossa rivolto alla corta opposta. La rossa abbatte due bianchi e il centrale, per ' + a.points + ' punti.';
+    }
     const ns = 'http://www.w3.org/2000/svg';
     const svg = document.createElementNS(ns, 'svg');
     svg.setAttribute('viewBox', '-48 -53 1240 655');
@@ -129,7 +137,7 @@ function openTechniqueGuide(id, title, scene) {
             fill:'none',stroke:'#9de3b4','stroke-width':4,'stroke-dasharray':'9 7'});
     }
     if (id === 'pins') {
-        const hit = scene.route.at(-1);
+        const hit = scene.pinAim.ghost;
         shape('circle',{cx:hit.x,cy:hit.y,r:12,fill:'none',stroke:'#fff8df','stroke-width':3,'stroke-dasharray':'5 3'});
     }
     for (const ball of scene.objects ?? []) dot(ball,ball.team==='jack'?10:12,{ jack:'#4c95ff',red:'#f07d70',white:'#fff2d6' }[ball.team]);
@@ -146,13 +154,38 @@ function openTechniqueGuide(id, title, scene) {
         (scene.zeroB ? ' B = prima sponda sul riferimento verde.' : ' I numeri indicano l’ordine delle battute.');
     const diagram = document.getElementById('guide-diagram');
     diagram.replaceChildren(svg);
-    if (['bank','short','double'].includes(id)) {
+    if (scene.pinAim) {
+        const {ghost, pin, radius} = scene.pinAim;
+        const inset = document.createElementNS(ns, 'svg');
+        inset.setAttribute('viewBox', [ghost.x-35, ghost.y-25, pin.x-ghost.x+65, pin.y-ghost.y+55].join(' '));
+        inset.setAttribute('role','img');
+        inset.setAttribute('aria-label','Ingrandimento del contatto: il centro G della bianca immaginaria, la rossa e il primo birillo sono allineati.');
+        function ring(p, r, color, outline, dash) {
+            const circle = shape('circle',{cx:p.x,cy:p.y,r,fill:color,stroke:outline,'stroke-width':1.2,'stroke-dasharray':dash});
+            inset.append(circle);
+        }
+        ring(ghost,radius,'#28382f','#fff2d6','3 1');
+        ring(scene.target,radius,'#e47868','#ea9b89','');
+        ring(pin,2.7,'#fff2d6','#fff2d6','');
+        const axis = line([ghost,pin],'#ffcf91','2 2');
+        axis.setAttribute('stroke-width',1.2); inset.append(axis);
+        for (const [pos, text] of [[ghost,'G'],[scene.target,'Rossa'],[pin,'Birillo']]) {
+            ring(pos,1,'#fff2d6','#fff2d6','');
+            const t = label({x:pos.x,y:pos.y+20},text,'#fff2d6');
+            t.setAttribute('font-size',7); inset.append(t);
+        }
+        const note = document.createElement('p');
+        note.textContent = 'Dove colpire la rossa · dettaglio ingrandito';
+        diagram.append(note,inset);
+    }
+    if (['bank','short','double','pins'].includes(id)) {
         // Unfold the table in reverse order. The original source diagram above
         // uses the simulated rebounds; this construction assumes ideal cushions.
         const unfolded = document.createElementNS(ns, 'svg');
         unfolded.setAttribute('role','img');
         unfolded.setAttribute('aria-label','Costruzione ideale. La retta dalla partenza alle immagini riflesse indica la prima battuta.');
-        const image = { ...scene.target };
+        const aimTarget = scene.pinAim?.ghost ?? scene.target;
+        const image = { ...aimTarget };
         const copies = [];
         for (const hit of [...scene.marks].reverse()) {
             const axis = ['top','bottom'].includes(hit.rail) ? 'y' : 'x';
@@ -165,15 +198,16 @@ function openTechniqueGuide(id, title, scene) {
             Math.max(...xs)-Math.min(...xs)+150,Math.max(...ys)-Math.min(...ys)+140].join(' '));
         function put(tag, attrs, content) { const el=shape(tag,attrs,content); unfolded.append(el); }
         put('rect',{x:0,y:0,width:1108,height:554,fill:'#245b43',stroke:'#936c4c','stroke-width':12});
-        put('polyline',{points:[scene.target,...copies].map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#ffb18e','stroke-width':5,'stroke-dasharray':'12 10'});
+        put('polyline',{points:[aimTarget,...copies].map(p=>p.x+','+p.y).join(' '),fill:'none',stroke:'#ffb18e','stroke-width':5,'stroke-dasharray':'12 10'});
         put('line',{x1:scene.start.x,y1:scene.start.y,x2:image.x,y2:image.y,stroke:'#f3d170','stroke-width':6});
-        for(const [i,p] of [scene.target,...copies].entries()){
+        for(const [i,p] of [aimTarget,...copies].entries()){
             put('circle',{cx:p.x,cy:p.y,r:16,fill:i?'#ffb18e':'#559aff'});
-            put('text',{x:p.x+22,y:p.y-15,fill:'#fff8df','font-size':40},['T','T′','T″'][i]);
+            put('text',{x:p.x+22,y:p.y-15,fill:'#fff8df','font-size':40},(scene.pinAim ? ['G','G′'] : ['T','T′','T″'])[i]);
         }
         put('circle',{cx:scene.start.x,cy:scene.start.y,r:15,fill:'#fff8df'});
         const note=document.createElement('p');
         note.textContent='Costruzione di mira con sponde ideali. T è il bersaglio, gli apici indicano le sue immagini. Segui la linea gialla dalla bianca fino al primo bordo.';
+        if (scene.pinAim) note.textContent = 'Dove mirare sulla corta · segui la gialla dalla partenza a destra verso G′. Il bordo sinistro del tavolo verde indica la battuta ideale.';
         diagram.append(note,unfolded);
     }
     example.open = false;
